@@ -112,7 +112,14 @@ func (c converter) handleIngressAnnotations(graph *resources.AGCResourceGraph, g
 
 	var errs error
 
-	for key, annoCtx := range ingressCtx.Annotations {
+	keys := make([]string, 0, len(ingressCtx.Annotations))
+	for key := range ingressCtx.Annotations {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+
+	for _, key := range keys {
+		annoCtx := ingressCtx.Annotations[key]
 		if key == resources.LastAppliedConfiguration {
 			_ = c.handleIgnoredAnnotation(*graph, gw, routeCtx, ingressCtx, annoCtx)
 			continue

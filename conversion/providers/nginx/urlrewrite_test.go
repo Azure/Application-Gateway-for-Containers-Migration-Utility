@@ -1,6 +1,7 @@
 package nginx
 
 import (
+	"reflect"
 	"testing"
 
 	"k8s.io/utils/ptr"
@@ -11,6 +12,109 @@ import (
 
 	gatewayapi_v1 "sigs.k8s.io/gateway-api/apis/v1"
 )
+
+func TestNGINXRewriteAnnotationOrder(t *testing.T) {
+	const oldPath, newPath = "/old", "/new"
+
+	tests := []struct {
+		name        string
+		path        string
+		replacement string
+		wantPath    string
+		wantRewrite string
+		orders      [][]string
+	}{
+		{
+			name: "regex capture groups", path: "/something(/|$)(.*)", replacement: "/$2",
+			wantPath: "/something", wantRewrite: "/",
+			orders: [][]string{
+				{AnnotationRewriteTarget, AnnotationUseRegex},
+				{AnnotationUseRegex, AnnotationRewriteTarget},
+			},
+		},
+		{
+			name: "app root and plain rewrite", path: oldPath, replacement: newPath,
+			wantPath: oldPath, wantRewrite: newPath,
+			orders: [][]string{
+				{AnnotationAppRoot, AnnotationRewriteTarget},
+				{AnnotationRewriteTarget, AnnotationAppRoot},
+			},
+		},
+		{
+			name: "regex and plain rewrite", path: oldPath, replacement: newPath,
+			wantPath: oldPath, wantRewrite: newPath,
+			orders: [][]string{
+				{AnnotationRewriteTarget, AnnotationUseRegex},
+				{AnnotationUseRegex, AnnotationRewriteTarget},
+			},
+		},
+		{
+			name: "app root with regex capture groups", path: "/something(/|$)(.*)", replacement: "/$2",
+			wantPath: "/something", wantRewrite: "/",
+			orders: [][]string{
+				{AnnotationAppRoot, AnnotationRewriteTarget, AnnotationUseRegex},
+				{AnnotationAppRoot, AnnotationUseRegex, AnnotationRewriteTarget},
+				{AnnotationRewriteTarget, AnnotationAppRoot, AnnotationUseRegex},
+				{AnnotationRewriteTarget, AnnotationUseRegex, AnnotationAppRoot},
+				{AnnotationUseRegex, AnnotationAppRoot, AnnotationRewriteTarget},
+				{AnnotationUseRegex, AnnotationRewriteTarget, AnnotationAppRoot},
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var wantRoute *gatewayapi_v1.HTTPRoute
+			for _, order := range tc.orders {
+				provider := NewProvider(resources.NewAGICResources(nil, nil))
+				graph := resources.NewAGCResourceGraph()
+				gw := conversion.NewGatewayContext(ptr.To(testutil.MakeGateway("default", "gw")))
+				route := testutil.MakeHTTPRoute("default", "route", testutil.HTTPRouteOptions{
+					Paths: []testutil.HTTPRoutePathOption{{
+						Path: tc.path, Backends: []testutil.HTTPRoutePathBackendOption{{BackendName: "backend"}},
+					}},
+				})
+				routeCtx := conversion.NewHTTPRouteContext(&route)
+				values := map[string]string{
+					AnnotationAppRoot: "/app", AnnotationRewriteTarget: tc.replacement, AnnotationUseRegex: "true",
+				}
+				for _, key := range order {
+					annotation := resources.NewIngressAnnotationContext(key, values[key])
+					if err := provider.GetAnnotationHandlers()[key](graph, gw, routeCtx, nil, annotation); err != nil {
+						t.Fatalf("order %v: %v", order, err)
+					}
+				}
+				for _, rule := range route.Spec.Rules {
+					if len(rule.Matches) != 1 || rule.Matches[0].Path == nil {
+						t.Fatalf("order %v: expected exactly one path match, got %#v", order, rule.Matches)
+					}
+					match := rule.Matches[0].Path
+					if len(rule.Filters) != 1 {
+						t.Fatalf("order %v: expected one filter per rule, got %#v", order, rule.Filters)
+					}
+					filter := rule.Filters[0]
+					if filter.Type == gatewayapi_v1.HTTPRouteFilterRequestRedirect {
+						if ptr.Deref(match.Type, "") != gatewayapi_v1.PathMatchExact || ptr.Deref(match.Value, "") != "/" {
+							t.Fatalf("order %v: app-root redirect must retain its exact root match: %#v", order, match)
+						}
+						continue
+					}
+					if filter.URLRewrite == nil || filter.URLRewrite.Path == nil ||
+						filter.URLRewrite.Path.Type != gatewayapi_v1.PrefixMatchHTTPPathModifier ||
+						ptr.Deref(filter.URLRewrite.Path.ReplacePrefixMatch, "") != tc.wantRewrite ||
+						ptr.Deref(match.Type, "") != gatewayapi_v1.PathMatchPathPrefix ||
+						ptr.Deref(match.Value, "") != tc.wantPath || len(rule.BackendRefs) != 1 {
+						t.Fatalf("order %v: invalid prefix rewrite rule: %#v", order, rule)
+					}
+				}
+				if wantRoute == nil {
+					wantRoute = route.DeepCopy()
+				} else if !reflect.DeepEqual(wantRoute, &route) {
+					t.Fatalf("order %v produced a different route", order)
+				}
+			}
+		})
+	}
+}
 
 func TestNGINXHandleRewriteTarget_WithCaptureGroupsAndRegexPath(t *testing.T) {
 	// Test scenario: rewrite-target with capture groups ($2) and a regex path

@@ -33,6 +33,8 @@ func (p Provider) handleCanary(
 	ingressCtx *resources.IngressContext,
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
+	p.warnCanaryMainCORS(ingressCtx, annotationCtx)
+
 	if annotationCtx.Value != annotationValueTrue {
 		// canary=false means this is not a canary Ingress
 		annotationCtx.SetStatus(resources.MigrationStatusCompleted)
