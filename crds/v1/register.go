@@ -71,6 +71,5 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		scheme,
 		GroupVersion,
 	)
-
 	return nil
 }

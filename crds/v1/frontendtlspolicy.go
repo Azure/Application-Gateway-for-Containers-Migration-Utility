@@ -1,9 +1,12 @@
 package v1
 
 import (
+	"time"
+
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	gatewayapi_v1 "sigs.k8s.io/gateway-api/apis/v1"
 )
 
@@ -143,6 +146,23 @@ type FrontendTLSPolicyList struct {
 	Items           []FrontendTLSPolicy `json:"items"`
 }
 
+// CopyWithConditions Creates a deep copy of the policy and sets the given conditions
+func (f *FrontendTLSPolicy) CopyWithConditions(conditions []metav1.Condition) client.Object {
+	clone := f.DeepCopy()
+	clone.Status.Conditions = conditions
+	return clone
+}
+
+// GetCreatedTimestamp returns a timestamp matching when the policy was created
+func (f FrontendTLSPolicy) GetCreatedTimestamp() time.Time {
+	return f.GetCreationTimestamp().Time
+}
+
+// GetConditions returns the status conditions
+func (f FrontendTLSPolicy) GetConditions() []metav1.Condition {
+	return f.Status.Conditions
+}
+
 // GetNamespacedName returns the policy's name
 func (f FrontendTLSPolicy) GetNamespacedName() types.NamespacedName {
 	return types.NamespacedName{
@@ -154,4 +174,9 @@ func (f FrontendTLSPolicy) GetNamespacedName() types.NamespacedName {
 // GetTargetRefs returns the target reference of the FrontendTLSPolicy.
 func (f FrontendTLSPolicy) GetTargetRefs() []*CustomTargetRef {
 	return []*CustomTargetRef{&f.Spec.TargetRef}
+}
+
+// ResetConditions resets the conditions of the FrontendTLSPolicy.
+func (f *FrontendTLSPolicy) ResetConditions() {
+	f.Status.Conditions = []metav1.Condition{}
 }

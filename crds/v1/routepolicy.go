@@ -1,8 +1,12 @@
 package v1
 
 import (
+	"time"
+
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // +kubebuilder:object:root=true
@@ -199,10 +203,37 @@ type RoutePolicyList struct {
 	Items           []RoutePolicy `json:"items"`
 }
 
+// CopyWithConditions Creates a deep copy of the policy and sets the given conditions
+func (r *RoutePolicy) CopyWithConditions(conditions []metav1.Condition) client.Object {
+	clone := r.DeepCopy()
+	clone.Status.Conditions = conditions
+	return clone
+}
+
+// GetCreatedTimestamp returns a timestamp matching when the policy was created
+func (r RoutePolicy) GetCreatedTimestamp() time.Time {
+	return r.GetCreationTimestamp().Time
+}
+
+// GetConditions returns the status conditions
+func (r RoutePolicy) GetConditions() []metav1.Condition {
+	return r.Status.Conditions
+}
+
 // GetNamespacedName returns the policy's name
 func (r RoutePolicy) GetNamespacedName() types.NamespacedName {
 	return types.NamespacedName{
 		Namespace: r.Namespace,
 		Name:      r.Name,
 	}
+}
+
+// GetTargetRefs returns the target reference of the RoutePolicy.
+func (r RoutePolicy) GetTargetRefs() []*CustomTargetRef {
+	return []*CustomTargetRef{&r.Spec.TargetRef}
+}
+
+// ResetConditions resets the conditions of the RoutePolicy.
+func (r *RoutePolicy) ResetConditions() {
+	r.Status.Conditions = []metav1.Condition{}
 }

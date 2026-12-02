@@ -11,9 +11,6 @@ inputAGICResources:
       httpRoutes:
       - namespace: default
         name: contoso-ingress-contoso-com
-      routePolicies:
-      - namespace: default
-        name: contoso-ingress-contoso-com-policy
     annotations:
       completed:
       - annotation: appgw.ingress.kubernetes.io/request-timeout=1337
@@ -25,9 +22,7 @@ outputAGCResourceSummary:
   - namespace: default
     name: contoso-ingress-contoso-com
   healthCheckPolicies: []
-  routePolicies:
-  - namespace: default
-    name: contoso-ingress-contoso-com-policy
+  routePolicies: []
   webApplicationFirewallPolicies: []
   frontendTLSPolicies: []
   backendTLSPolicies: []

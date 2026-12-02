@@ -1,9 +1,11 @@
 package nginx
 
 import (
+	"regexp"
 	"testing"
+	"time"
 
-	"k8s.io/apimachinery/pkg/types"
+	gatewayapi "sigs.k8s.io/gateway-api/apis/v1"
 
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources"
 )
@@ -38,6 +40,8 @@ func TestNGINXHandleLoadBalanceUnsupported(t *testing.T) {
 	}
 }
 
+var gatewayDurationPattern = regexp.MustCompile(`^([0-9]{1,5}(h|m|s|ms)){1,4}$`)
+
 func TestNGINXHandleProxyReadTimeout(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -47,6 +51,10 @@ func TestNGINXHandleProxyReadTimeout(t *testing.T) {
 		{"seconds with s suffix", "120s", 120},
 		{"seconds without suffix", "60", 60},
 		{"minutes with m suffix", "2m", 120},
+		{"disabled timeout", "0", 0},
+		{"maximum seconds", "359999999", 359999999},
+		{"maximum seconds with s suffix", "359999999s", 359999999},
+		{"maximum minutes", "5999999m", 359999940},
 	}
 
 	for _, tc := range tests {
@@ -54,22 +62,28 @@ func TestNGINXHandleProxyReadTimeout(t *testing.T) {
 			provider, graph, gwCtx, routeCtx, _, annotationCtx := setupAnnotationHandlerInputs(
 				AnnotationProxyReadTimeout, tc.value,
 			)
+			routeCtx.Spec.Rules = []gatewayapi.HTTPRouteRule{{}, {}}
 
 			err := provider.handleProxyReadTimeout(graph, gwCtx, routeCtx, nil, annotationCtx)
 			if err != nil {
 				t.Errorf("handleProxyReadTimeout returned error: %v", err)
 			}
+			routeCtx.ApplyRequestTimeout()
 
-			// Check that RoutePolicy was created with timeout
-			policyNN := types.NamespacedName{Name: "route-1-policy", Namespace: "default"}
-			policy, exists := graph.RoutePolicies[policyNN]
-
-			if !exists {
-				t.Fatal("expected RoutePolicy to be created")
+			if len(graph.RoutePolicies) != 0 {
+				t.Fatal("timeout must not create a RoutePolicy")
 			}
-
-			if policy.Spec.Default.RouteTimeouts == nil {
-				t.Fatal("expected RouteTimeouts to be set")
+			want := (time.Duration(tc.seconds) * time.Second).String()
+			for _, rule := range routeCtx.Spec.Rules {
+				if rule.Timeouts == nil || rule.Timeouts.Request == nil || string(*rule.Timeouts.Request) != want || !gatewayDurationPattern.MatchString(want) {
+					t.Fatalf("expected request timeout %s, got %+v", want, rule.Timeouts)
+				}
+			}
+			if !annotationCtx.DestinationResources.Has(resources.NewK8sResourceID(routeCtx.HTTPRoute)) {
+				t.Fatal("expected HTTPRoute destination")
+			}
+			if annotationCtx.Status() != resources.MigrationStatusWarning {
+				t.Fatal("expected warning for read-idle versus whole-request timeout semantics")
 			}
 		})
 	}
@@ -156,17 +170,26 @@ func TestNGINXHandleProxyBuffering(t *testing.T) {
 }
 
 func TestNGINXHandleProxyReadTimeoutInvalid(t *testing.T) {
-	provider, graph, gwCtx, routeCtx, _, annotationCtx := setupAnnotationHandlerInputs(
-		AnnotationProxyReadTimeout, "invalid",
-	)
+	for _, value := range []string{"invalid", "", "-1", "-1s", "1.5", "360000000", "360000000s", "6000000m", "18446744073709551616"} {
+		t.Run(value, func(t *testing.T) {
+			provider, graph, gwCtx, routeCtx, _, annotationCtx := setupAnnotationHandlerInputs(
+				AnnotationProxyReadTimeout, value,
+			)
+			routeCtx.Spec.Rules = []gatewayapi.HTTPRouteRule{{}}
 
-	err := provider.handleProxyReadTimeout(graph, gwCtx, routeCtx, nil, annotationCtx)
-	if err == nil {
-		t.Error("expected error for invalid timeout value")
-	}
+			err := provider.handleProxyReadTimeout(graph, gwCtx, routeCtx, nil, annotationCtx)
+			if err == nil {
+				t.Error("expected error for invalid timeout value")
+			}
+			routeCtx.ApplyRequestTimeout()
 
-	if len(annotationCtx.Issues) == 0 {
-		t.Error("expected issue to be registered for invalid value")
+			if len(annotationCtx.Issues) == 0 {
+				t.Error("expected issue to be registered for invalid value")
+			}
+			if annotationCtx.Status() != resources.MigrationStatusError || routeCtx.Spec.Rules[0].Timeouts != nil || len(graph.RoutePolicies) != 0 {
+				t.Fatal("invalid timeout must not generate timeout configuration")
+			}
+		})
 	}
 }
 

@@ -128,6 +128,9 @@ func (c converter) handleIngressAnnotations(graph *resources.AGCResourceGraph, g
 		}
 	}
 
+	// Handlers may add rules (for example app-root redirects), so the timeout is applied after all of them.
+	routeCtx.ApplyRequestTimeout()
+
 	return errs
 }
 
@@ -146,7 +149,7 @@ func initRoute(graph *resources.AGCResourceGraph, gw *GatewayContext, ingress re
 	route := &gatewayapi_v1.HTTPRoute{
 		TypeMeta: meta_v1.TypeMeta{
 			Kind:       k8snames.KindHTTPRoute,
-			APIVersion: gatewayapi_v1.SchemeGroupVersion.String(),
+			APIVersion: gatewayapi_v1.GroupVersion.String(),
 		},
 		ObjectMeta: meta_v1.ObjectMeta{
 			Name:      common.RouteName(ingress.Ingress.Name, host),

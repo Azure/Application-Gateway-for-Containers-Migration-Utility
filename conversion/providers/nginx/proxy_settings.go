@@ -1,15 +1,15 @@
 package nginx
 
 import (
+	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
-	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	gatewayapi_v1 "sigs.k8s.io/gateway-api/apis/v1"
 
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/conversion"
-	crds_v1 "github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/crds/v1"
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources"
 )
 
@@ -43,49 +43,46 @@ func (p Provider) handleProxySendTimeout(
 	return nil
 }
 
+var proxyReadTimeoutPattern = regexp.MustCompile(`^[0-9]+[sm]?$`)
+
 func (p Provider) handleProxyReadTimeout(
-	output resources.AGCResourceGraph,
+	_ resources.AGCResourceGraph,
 	_ *conversion.GatewayContext,
 	routeCtx *conversion.HTTPRouteContext,
 	_ *resources.IngressContext,
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
-	// proxy-read-timeout can be mapped to route timeout
-	// NGINX format can be "60s" or just "60"
 	value := annotationCtx.Value
-
-	var seconds int
-
-	var err error
-
-	switch {
-	case strings.HasSuffix(value, "s"):
-		seconds, err = strconv.Atoi(strings.TrimSuffix(value, "s"))
-	case strings.HasSuffix(value, "m"):
-		minutes, parseErr := strconv.Atoi(strings.TrimSuffix(value, "m"))
-		if parseErr != nil {
-			err = parseErr
-		} else {
-			seconds = minutes * 60
-		}
-	default:
-		seconds, err = strconv.Atoi(value)
-	}
-
-	if err != nil {
+	if !proxyReadTimeoutPattern.MatchString(value) {
+		err := fmt.Errorf("invalid proxy-read-timeout %q: expected non-negative integer seconds, optionally suffixed with s or m", value)
 		annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueInvalidAnnotationValue, err))
 		return err
 	}
 
-	policy, err := p.GetOrCreateRoutePolicy(output, routeCtx.HTTPRoute, annotationCtx)
-	if err != nil {
+	unit := time.Second
+	digits := value
+	switch value[len(value)-1] {
+	case 's':
+		digits = value[:len(value)-1]
+	case 'm':
+		unit = time.Minute
+		digits = value[:len(value)-1]
+	}
+
+	maxValue := uint64(conversion.MaxRequestTimeout / unit)
+	n, err := strconv.ParseUint(digits, 10, 64)
+	if err != nil || n > maxValue {
+		err := fmt.Errorf(
+			"invalid proxy-read-timeout %q: must not exceed %d seconds",
+			value, uint64(conversion.MaxRequestTimeout/time.Second),
+		)
+		annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueInvalidAnnotationValue, err))
 		return err
 	}
 
-	policy.Spec.Default.RouteTimeouts = &crds_v1.RouteTimeouts{
-		RouteTimeout: meta_v1.Duration{Duration: time.Duration(seconds) * time.Second},
-	}
-	annotationCtx.AddDestination(resources.NewK8sResourceID(policy))
+	routeCtx.SetRequestTimeout(time.Duration(n) * unit)
+	annotationCtx.AddDestination(resources.NewK8sResourceID(routeCtx.HTTPRoute))
+	annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueNGINXReadTimeoutSemantics, nil))
 
 	return nil
 }

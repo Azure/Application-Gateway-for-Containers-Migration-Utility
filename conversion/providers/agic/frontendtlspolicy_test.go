@@ -39,7 +39,7 @@ func TestHandleAppGWSSLProfile(t *testing.T) {
 		}
 
 		if annoCtx.Issues[0].Code != resources.IssueNoHTTPSListenersForSSLProfile {
-			t.Fatalf("expected issue code %q, got %q", resources.IssueNoHTTPSListenersForSSLProfile, annoCtx.Issues[0].Code)
+			t.Fatalf("expected issue code %v, got %v", resources.IssueNoHTTPSListenersForSSLProfile, annoCtx.Issues[0].Code)
 		}
 	})
 

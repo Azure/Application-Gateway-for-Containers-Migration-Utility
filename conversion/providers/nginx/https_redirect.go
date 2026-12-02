@@ -45,7 +45,7 @@ func (p Provider) handleSSLRedirect(
 	redirectRoute := &gatewayapi_v1.HTTPRoute{
 		TypeMeta: meta_v1.TypeMeta{
 			Kind:       "HTTPRoute",
-			APIVersion: gatewayapi_v1.SchemeGroupVersion.String(),
+			APIVersion: gatewayapi_v1.GroupVersion.String(),
 		},
 		ObjectMeta: meta_v1.ObjectMeta{
 			Name:      "https-redirect",

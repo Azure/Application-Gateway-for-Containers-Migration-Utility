@@ -1,8 +1,12 @@
 package v1
 
 import (
+	"time"
+
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // +kubebuilder:object:root=true
@@ -281,10 +285,42 @@ type HealthCheckPolicyList struct {
 	Items           []HealthCheckPolicy `json:"items"`
 }
 
+// TargetRef returns the TargetRef on the HealthCheckPolicy.
+func (h HealthCheckPolicy) TargetRef() CustomTargetRef {
+	return h.Spec.TargetRef
+}
+
+// CopyWithConditions creates a deep copy of the policy and sets the given conditions.
+func (h *HealthCheckPolicy) CopyWithConditions(conditions []metav1.Condition) client.Object {
+	clone := h.DeepCopy()
+	clone.Status.Conditions = conditions
+	return clone
+}
+
+// GetCreatedTimestamp returns a timestamp matching when the policy was created.
+func (h HealthCheckPolicy) GetCreatedTimestamp() time.Time {
+	return h.GetCreationTimestamp().Time
+}
+
+// GetConditions returns the status conditions.
+func (h HealthCheckPolicy) GetConditions() []metav1.Condition {
+	return h.Status.Conditions
+}
+
 // GetNamespacedName returns the policy's name.
 func (h HealthCheckPolicy) GetNamespacedName() types.NamespacedName {
 	return types.NamespacedName{
 		Namespace: h.Namespace,
 		Name:      h.Name,
 	}
+}
+
+// GetTargetRefs returns the target references for the policy.
+func (h HealthCheckPolicy) GetTargetRefs() []*CustomTargetRef {
+	return []*CustomTargetRef{&h.Spec.TargetRef}
+}
+
+// ResetConditions clears the status conditions.
+func (h *HealthCheckPolicy) ResetConditions() {
+	h.Status.Conditions = nil
 }

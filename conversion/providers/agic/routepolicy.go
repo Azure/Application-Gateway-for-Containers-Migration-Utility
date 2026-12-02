@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"time"
 
-	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	gatewayapi_v1 "sigs.k8s.io/gateway-api/apis/v1"
 
@@ -16,14 +15,20 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources"
 )
 
+// Application Gateway request timeout range.
+const (
+	minRequestTimeoutSeconds = 1
+	maxRequestTimeoutSeconds = 86400
+)
+
 func (p Provider) handleRequestTimeout(
-	output resources.AGCResourceGraph,
+	_ resources.AGCResourceGraph,
 	_ *conversion.GatewayContext,
 	routeCtx *conversion.HTTPRouteContext,
 	_ *resources.IngressContext,
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
-	seconds, err := strconv.Atoi(annotationCtx.Value)
+	seconds, err := strconv.ParseUint(annotationCtx.Value, 10, 64)
 	if err != nil {
 		err := fmt.Errorf("could not convert request timeout annotation value to an int: %v", err)
 		annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueInvalidAnnotationValue, err))
@@ -31,25 +36,18 @@ func (p Provider) handleRequestTimeout(
 		return err
 	}
 
-	policy, err := p.GetOrCreateRoutePolicy(output, routeCtx.HTTPRoute, annotationCtx)
-	if err != nil {
+	if seconds < minRequestTimeoutSeconds || seconds > maxRequestTimeoutSeconds {
+		err := fmt.Errorf(
+			"request timeout %d is out of range: must be between %d and %d seconds",
+			seconds, minRequestTimeoutSeconds, maxRequestTimeoutSeconds,
+		)
+		annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueInvalidAnnotationValue, err))
+
 		return err
 	}
 
-	if policy.Spec.Default != nil && policy.Spec.Default.RouteTimeouts != nil {
-		p.log.Warn(
-			"overwriting route timeout on RoutePolicy",
-			"value",
-			policy.Spec.Default.RouteTimeouts,
-			"RoutePolicy",
-			k8snames.NamespacedName(policy),
-		)
-	}
-
-	policy.Spec.Default.RouteTimeouts = &albcontrollerapi_v1.RouteTimeouts{
-		RouteTimeout: meta_v1.Duration{Duration: time.Second * time.Duration(seconds)},
-	}
-	annotationCtx.AddDestination(resources.NewK8sResourceID(policy))
+	routeCtx.SetRequestTimeout(time.Duration(seconds) * time.Second)
+	annotationCtx.AddDestination(resources.NewK8sResourceID(routeCtx.HTTPRoute))
 
 	return nil
 }

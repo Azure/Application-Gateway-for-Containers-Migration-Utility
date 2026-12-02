@@ -65,14 +65,19 @@ func newIngress(ingress *resources.IngressContext) Ingress {
 		Result: ingress.Status,
 	}
 
-	reportIngress.MigratedIngressResources.HTTPRoutes = append(reportIngress.MigratedIngressResources.HTTPRoutes, ingress.HTTPRoutes...)
-
 	healthCheckPolicies := sets.New[types.NamespacedName]()
 	backendTLSPolicies := sets.New[types.NamespacedName]()
 	frontendTLSPolicies := sets.New[types.NamespacedName]()
 	routePolicies := sets.New[types.NamespacedName]()
 	httpRoutes := sets.New[types.NamespacedName]()
 	webApplicationFirewallPolicies := sets.New[types.NamespacedName]()
+
+	for _, route := range ingress.HTTPRoutes {
+		if !httpRoutes.Has(route) {
+			reportIngress.MigratedIngressResources.HTTPRoutes = append(reportIngress.MigratedIngressResources.HTTPRoutes, route)
+			httpRoutes.Insert(route)
+		}
+	}
 
 	orderedAnnotations := make([]string, 0, len(ingress.Annotations))
 	for key := range ingress.Annotations {

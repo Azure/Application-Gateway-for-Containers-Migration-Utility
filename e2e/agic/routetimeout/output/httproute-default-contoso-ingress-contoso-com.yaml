@@ -17,3 +17,5 @@ spec:
     - path:
         type: Exact
         value: /
+    timeouts:
+      request: 22m17s

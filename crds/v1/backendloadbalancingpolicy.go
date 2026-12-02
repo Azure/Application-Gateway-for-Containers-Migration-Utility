@@ -1,8 +1,11 @@
 package v1
 
 import (
+	"time"
+
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // +kubebuilder:object:root=true
@@ -32,7 +35,7 @@ type BackendLoadBalancingPolicy struct {
 // BackendLoadBalancingPolicySpec defines the specification for BackendLoadBalancingPolicy.
 type BackendLoadBalancingPolicySpec struct {
 	// TargetRefs identifies a list of API objects to apply policy to.
-	TargetRefs []TargetRefSpec `json:"targetRefs"`
+	TargetRefs []BackendLoadBalancingPolicyTargetRef `json:"targetRefs"`
 
 	// CircuitBreaker defines the schema for configuring Circuit Breaking
 	// +optional
@@ -43,8 +46,8 @@ type BackendLoadBalancingPolicySpec struct {
 	LoadBalancing *LoadBalancingConfig `json:"loadBalancing,omitempty"`
 }
 
-// TargetRefSpec defines the target reference and ports for the backend load balancing policy.
-type TargetRefSpec struct {
+// BackendLoadBalancingPolicyTargetRef defines the target reference and ports for the backend load balancing policy.
+type BackendLoadBalancingPolicyTargetRef struct {
 	// TargetRef identifies an API object to apply policy to.
 	TargetRef CustomTargetRef `json:"targetRef"`
 
@@ -182,7 +185,7 @@ type LoadAwareConfig struct {
 	ErrorUtilizationPenalty string `json:"errorUtilizationPenalty,omitempty"`
 
 	// A list of custom metrics reported by endpoints to be used for reporting utilization
-	// and influencing load balancing decisions. Utilization will be computed by taking the
+	// and influencing load balancing decisions. Compute utilization by taking the
 	// max of the values of metrics specified in this list.
 	//
 	// +optional
@@ -282,6 +285,56 @@ type BackendLoadBalancingPolicyList struct {
 	metav1.TypeMeta `json:",inline"`
 	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []BackendLoadBalancingPolicy `json:"items"`
+}
+
+// CopyWithConditions Creates a deep copy of the policy and sets the given conditions
+func (r *BackendLoadBalancingPolicy) CopyWithConditions(conditions []metav1.Condition) client.Object {
+	clone := r.DeepCopy()
+	for idx := range clone.Status.Targets {
+		clone.Status.Targets[idx].Conditions = conditions
+	}
+	return clone
+}
+
+// CopyWithValidationConditions creates a deep copy of the policy and sets the given per-target validation conditions.
+// It adapts the policy-engine's PolicyRefStatus into the policy's own per-target status shape, so the existing
+// (GA) status schema is preserved while satisfying the engine's MultiTargetPolicy interface.
+func (r *BackendLoadBalancingPolicy) CopyWithValidationConditions(refStatuses []PolicyRefStatus) client.Object {
+	clone := r.DeepCopy()
+	clone.Status.Targets = make([]BackendLoadBalancingPolicyTargetStatus, len(refStatuses))
+	for i, refStatus := range refStatuses {
+		clone.Status.Targets[i] = BackendLoadBalancingPolicyTargetStatus(refStatus)
+	}
+	return clone
+}
+
+// GetTargetRefs returns the target references of the BackendLoadBalancingPolicy, in the same order as
+// Spec.TargetRefs. A provider can use a ref's index into this slice to look up its per-target Ports.
+func (r *BackendLoadBalancingPolicy) GetTargetRefs() []*CustomTargetRef {
+	refs := make([]*CustomTargetRef, len(r.Spec.TargetRefs))
+	for i := range r.Spec.TargetRefs {
+		refs[i] = &r.Spec.TargetRefs[i].TargetRef
+	}
+	return refs
+}
+
+// ResetConditions clears the per-target status conditions of the BackendLoadBalancingPolicy.
+func (r *BackendLoadBalancingPolicy) ResetConditions() {
+	r.Status.Targets = []BackendLoadBalancingPolicyTargetStatus{}
+}
+
+// GetCreatedTimestamp returns a timestamp matching when the policy was created
+func (r BackendLoadBalancingPolicy) GetCreatedTimestamp() time.Time {
+	return r.GetCreationTimestamp().Time
+}
+
+// GetConditions returns the status conditions
+func (r BackendLoadBalancingPolicy) GetConditions() []metav1.Condition {
+	var conditions []metav1.Condition
+	for _, target := range r.Status.Targets {
+		conditions = append(conditions, target.Conditions...)
+	}
+	return conditions
 }
 
 // GetNamespacedName returns the policy's name

@@ -311,8 +311,8 @@ type Redirect struct {
 
 	// StatusCode is the HTTP status code to be used in response.
 	//
-	// Values may be added to this enum, implementations
-	// must ensure that unknown values won't cause a crash.
+	// This enum may be extended in the future. Implementations must handle
+	// unknown values without crashing.
 	//
 	// +optional
 	// +kubebuilder:default=302
@@ -344,8 +344,8 @@ type HTTPPathModifier struct {
 	// Type defines the type of path modifier. More types may be
 	// added in a future release of the API.
 	//
-	// Values may be added to this enum, implementations
-	// must ensure unknown values won't cause a crash.
+	// This enum may be extended in the future. Implementations must handle
+	// unknown values without crashing.
 	//
 	// Unknown values here must result in the implementation setting the
 	// Accepted Condition for the rule to be false
