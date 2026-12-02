@@ -25,7 +25,7 @@ func TestNGINXHandleSSLRedirect(t *testing.T) {
 	}
 
 	// Check that an HTTPRoute was created for the redirect
-	redirectNN := types.NamespacedName{Name: "https-redirect", Namespace: "default"}
+	redirectNN := types.NamespacedName{Name: testHTTPSRedirectName, Namespace: testDefaultNamespace}
 	_, exists := graph.HTTPRoutes[redirectNN]
 
 	if !exists {
@@ -94,7 +94,7 @@ func TestNGINXHandleSSLRedirectCreatesCorrectHTTPRoute(t *testing.T) {
 
 	_ = provider.handleSSLRedirect(graph, gwCtx, routeCtx, nil, annotationCtx)
 
-	redirectNN := types.NamespacedName{Name: "https-redirect", Namespace: "default"}
+	redirectNN := types.NamespacedName{Name: testHTTPSRedirectName, Namespace: testDefaultNamespace}
 	route, exists := graph.HTTPRoutes[redirectNN]
 
 	if !exists {
@@ -120,7 +120,7 @@ func TestNGINXHandleSSLRedirectCreatesCorrectHTTPRoute(t *testing.T) {
 		t.Fatal("expected redirect scheme to be set")
 	}
 
-	if *filter.RequestRedirect.Scheme != "https" {
+	if *filter.RequestRedirect.Scheme != testHTTPS {
 		t.Errorf("expected scheme 'https', got '%s'", *filter.RequestRedirect.Scheme)
 	}
 }
@@ -140,7 +140,7 @@ func TestNGINXHandleForceSSLRedirect(t *testing.T) {
 			t.Error("expected HasHTTPSRedirect to be true")
 		}
 
-		redirectNN := types.NamespacedName{Name: "https-redirect", Namespace: "default"}
+		redirectNN := types.NamespacedName{Name: testHTTPSRedirectName, Namespace: testDefaultNamespace}
 		_, exists := graph.HTTPRoutes[redirectNN]
 
 		if !exists {

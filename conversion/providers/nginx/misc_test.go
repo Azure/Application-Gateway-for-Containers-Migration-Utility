@@ -6,6 +6,11 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources"
 )
 
+const (
+	testFirstAlias  = "alias1.example.com"
+	testSecondAlias = "alias2.example.com"
+)
+
 func TestProviderGetAnnotationHandlers(t *testing.T) {
 	provider := NewProvider(resources.AGICResources{})
 	handlers := provider.GetAnnotationHandlers()
@@ -66,17 +71,17 @@ func TestNGINXHandleServerAlias(t *testing.T) {
 		{
 			name:            "comma separated aliases",
 			aliasValue:      "alias1.example.com,alias2.example.com",
-			expectedAliases: []string{"alias1.example.com", "alias2.example.com"},
+			expectedAliases: []string{testFirstAlias, testSecondAlias},
 		},
 		{
 			name:            "space separated aliases",
 			aliasValue:      "alias1.example.com alias2.example.com alias3.example.com",
-			expectedAliases: []string{"alias1.example.com", "alias2.example.com", "alias3.example.com"},
+			expectedAliases: []string{testFirstAlias, testSecondAlias, "alias3.example.com"},
 		},
 		{
 			name:            "mixed separators",
 			aliasValue:      "alias1.example.com, alias2.example.com alias3.example.com",
-			expectedAliases: []string{"alias1.example.com", "alias2.example.com", "alias3.example.com"},
+			expectedAliases: []string{testFirstAlias, testSecondAlias, "alias3.example.com"},
 		},
 	}
 

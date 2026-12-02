@@ -17,17 +17,17 @@ import (
 
 func TestNewReport(t *testing.T) {
 	agicResources := resources.NewAGICResources(
-		[]networking_v1.Ingress{testutil.MakeIngress("namespace", "ingress-1", testutil.IngressOptions{})},
-		[]appgwrewrite.AzureApplicationGatewayRewrite{testutil.MakeRewriteRuleSet("namespace", "rewrite-1", testutil.RewriteRuleSetOptions{})},
+		[]networking_v1.Ingress{testutil.MakeIngress(testNamespace, "ingress-1", testutil.IngressOptions{})},
+		[]appgwrewrite.AzureApplicationGatewayRewrite{testutil.MakeRewriteRuleSet(testNamespace, "rewrite-1", testutil.RewriteRuleSetOptions{})},
 	)
 	agcResources := resources.NewAGCResourceGraph()
-	backendTLS := testutil.MakeBackendTLSPolicy("namespace", "backend-tls", "namespace", "service-1", 443)
-	httpRoute := testutil.MakeHTTPRoute("namespace", "ingress-1-all-hosts", testutil.HTTPRouteOptions{})
-	gateway := testutil.MakeGateway("namespace", "gateway-1")
-	healthCheckPolicy := testutil.MakeHealthCheckPolicy("namespace", "health-check", "service-namespace", "service-name", testutil.HealthCheckPolicyOptions{})
-	referenceGrant := testutil.MakeReferenceGrant("namespace", "reference-grant")
-	routePolicy := testutil.MakeRoutePolicy("namespace", "route-policy", "route-namespace", "route-name", testutil.RoutePolicyOptions{})
-	wafPolicy := testutil.MakeWAFPolicy("namespace", "waf-policy", "route-namespace", "route-name", "waf-policy-id")
+	backendTLS := testutil.MakeBackendTLSPolicy(testNamespace, "backend-tls", testNamespace, "service-1", 443)
+	httpRoute := testutil.MakeHTTPRoute(testNamespace, "ingress-1-all-hosts", testutil.HTTPRouteOptions{})
+	gateway := testutil.MakeGateway(testNamespace, "gateway-1")
+	healthCheckPolicy := testutil.MakeHealthCheckPolicy(testNamespace, "health-check", "service-namespace", "service-name", testutil.HealthCheckPolicyOptions{})
+	referenceGrant := testutil.MakeReferenceGrant(testNamespace, "reference-grant")
+	routePolicy := testutil.MakeRoutePolicy(testNamespace, "route-policy", "route-namespace", "route-name", testutil.RoutePolicyOptions{})
+	wafPolicy := testutil.MakeWAFPolicy(testNamespace, "waf-policy", "route-namespace", "route-name", "waf-policy-id")
 
 	agcResources.HTTPRoutes[k8snames.NamespacedName(&httpRoute)] = &httpRoute
 	agcResources.BackendTLSPolicies[k8snames.NamespacedName(&backendTLS)] = &backendTLS
@@ -87,10 +87,10 @@ func TestAGICResources_sortContents(t *testing.T) {
 	agicResources := AGICResources{
 		Ingresses: []Ingress{
 			{
-				NamespacedName: types.NamespacedName{Namespace: "namespace", Name: "ingress-b"},
+				NamespacedName: types.NamespacedName{Namespace: testNamespace, Name: "ingress-b"},
 			},
 			{
-				NamespacedName: types.NamespacedName{Namespace: "namespace", Name: "ingress-a"},
+				NamespacedName: types.NamespacedName{Namespace: testNamespace, Name: "ingress-a"},
 			},
 		},
 	}

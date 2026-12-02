@@ -13,6 +13,11 @@ import (
 	k8s_testing "k8s.io/client-go/testing"
 )
 
+const (
+	testIngressClass   = "my-ingress-class"
+	testControllerName = "my-controller-name"
+)
+
 func TestLoadAGICConfigMap(t *testing.T) {
 	ctx := t.Context()
 	agg := NewAggregator(Options{})
@@ -63,6 +68,7 @@ func TestLoadAGICConfigMap(t *testing.T) {
 	})
 
 	t.Run("fully specified config map", func(t *testing.T) {
+		//nolint:goconst // Keep boolean strings literal in the ConfigMap fixture.
 		fakeClient := fake.NewClientset(makeAGICConfigMap("fully-specified", map[string]string{
 			"AZURE_CLOUD_PROVIDER_LOCATION":     "dummy-location",
 			"AZURE_CLIENT_ID":                   "dummy-client-id",
@@ -159,25 +165,25 @@ func TestLoadAGICConfigMap(t *testing.T) {
 			{
 				name: "only ingress class",
 				config: AGICConfigMap{
-					IngressClass: "my-ingress-class",
+					IngressClass: testIngressClass,
 				},
-				expected: "my-ingress-class",
+				expected: testIngressClass,
 			},
 			{
 				name: "only controller name",
 				config: AGICConfigMap{
-					IngressClassControllerName: "my-controller-name",
+					IngressClassControllerName: testControllerName,
 				},
-				expected: "my-controller-name",
+				expected: testControllerName,
 			},
 			{
 				name: "both ingress class and controller name",
 				config: AGICConfigMap{
-					IngressClass:               "my-ingress-class",
-					IngressClassControllerName: "my-controller-name",
+					IngressClass:               testIngressClass,
+					IngressClassControllerName: testControllerName,
 				},
 				// ingress class takes precedence over controller name
-				expected: "my-ingress-class",
+				expected: testIngressClass,
 			},
 		}
 

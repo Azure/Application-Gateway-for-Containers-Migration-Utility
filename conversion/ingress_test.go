@@ -13,21 +13,21 @@ import (
 
 func TestIngressHTTPS(t *testing.T) {
 	graph, gwCtx, converter := ingressTestSetup()
-	ingress := testutil.MakeIngress("default", "https-ingrss", testutil.IngressOptions{})
+	ingress := testutil.MakeIngress(testDefaultNamespace, "https-ingrss", testutil.IngressOptions{})
 	ingress.Spec.TLS = []networking_v1.IngressTLS{
 		{
-			Hosts:      []string{"example-1.com"},
-			SecretName: "secret-1",
+			Hosts:      []string{testFirstDomain},
+			SecretName: testFirstSecret,
 		},
 		{
-			Hosts:      []string{"example-2.com"},
+			Hosts:      []string{testSecondDomain},
 			SecretName: "secret-2",
 		},
 	}
 
-	ingress.Spec.Rules[0].Host = "example-1.com"
+	ingress.Spec.Rules[0].Host = testFirstDomain
 	ingress.Spec.Rules = append(ingress.Spec.Rules, ingress.Spec.Rules[0])
-	ingress.Spec.Rules[1].Host = "example-2.com"
+	ingress.Spec.Rules[1].Host = testSecondDomain
 
 	ingressCtx := resources.NewIngressContext(ingress)
 	if err := converter.handleIngress(&graph, gwCtx, ingressCtx); err != nil {
@@ -63,7 +63,7 @@ func TestIngressHTTPS(t *testing.T) {
 	}
 
 	listener1Key := ListenerKey{
-		Hostname: "example-1.com",
+		Hostname: testFirstDomain,
 		Port:     443,
 	}
 
@@ -72,7 +72,7 @@ func TestIngressHTTPS(t *testing.T) {
 	}
 
 	listener2Key := ListenerKey{
-		Hostname: "example-2.com",
+		Hostname: testSecondDomain,
 		Port:     443,
 	}
 
@@ -83,7 +83,7 @@ func TestIngressHTTPS(t *testing.T) {
 
 func TestHandleIngressAnnotationUnsupported(t *testing.T) {
 	graph, gwCtx, converter := ingressTestSetup()
-	ingressCtx := resources.NewIngressContext(testutil.MakeIngress("default", "https-ingrss", testutil.IngressOptions{}, "unsupported-annotation", "value"))
+	ingressCtx := resources.NewIngressContext(testutil.MakeIngress(testDefaultNamespace, "https-ingrss", testutil.IngressOptions{}, "unsupported-annotation", "value"))
 	routeCtx := HTTPRouteContext{
 		HTTPRoute: &gatewayapi_v1.HTTPRoute{},
 	}
@@ -119,7 +119,7 @@ func TestHandleIngressAnnotationIgnored(t *testing.T) {
 
 func ingressTestSetup() (resources.AGCResourceGraph, *GatewayContext, converter) {
 	graph := resources.NewAGCResourceGraph()
-	gwCtx := NewGatewayContext(ptr.To(testutil.MakeGateway("default", "gw-1")))
+	gwCtx := NewGatewayContext(ptr.To(testutil.MakeGateway(testDefaultNamespace, "gw-1")))
 	converter := newConverter(resources.AGICResources{}, DummyProvider{})
 
 	return graph, gwCtx, converter
