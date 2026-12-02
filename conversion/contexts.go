@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/kubernetes-sigs/ingress2gateway/pkg/i2gw/providers/common"
 	"k8s.io/apimachinery/pkg/types"
@@ -36,6 +37,7 @@ func NewGatewayContext(gateway *gatewayapi_v1.Gateway) *GatewayContext {
 type HTTPRouteContext struct {
 	*gatewayapi_v1.HTTPRoute
 	namedParentSections sets.Set[gatewayapi_v1.SectionName]
+	requestTimeout      *time.Duration
 }
 
 func NewHTTPRouteContext(route *gatewayapi_v1.HTTPRoute) *HTTPRouteContext {
@@ -166,7 +168,7 @@ func (g *GatewayContext) EnsureHTTPSListener(graph *resources.AGCResourceGraph, 
 					From: ptr.To(gatewayapi_v1.NamespacesFromAll),
 				},
 			},
-			TLS: &gatewayapi_v1.GatewayTLSConfig{
+			TLS: &gatewayapi_v1.ListenerTLSConfig{
 				CertificateRefs: []gatewayapi_v1.SecretObjectReference{
 					{
 						Kind:      ptr.To(gatewayapi_v1.Kind(k8snames.KindSecret)),

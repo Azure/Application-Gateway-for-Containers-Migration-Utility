@@ -1,9 +1,12 @@
 package v1
 
 import (
+	"time"
+
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	gatewayapi_v1 "sigs.k8s.io/gateway-api/apis/v1"
 )
 
@@ -114,10 +117,62 @@ type BackendTLSPolicyList struct {
 	Items           []BackendTLSPolicy `json:"items"`
 }
 
+// CopyWithConditions Creates a deep copy of the policy and sets the given conditions
+func (b *BackendTLSPolicy) CopyWithConditions(conditions []metav1.Condition) client.Object {
+	clone := b.DeepCopy()
+	clone.Status.Conditions = conditions
+	return clone
+}
+
+// GetCreatedTimestamp returns a timestamp matching when the policy was created
+func (b BackendTLSPolicy) GetCreatedTimestamp() time.Time {
+	return b.GetCreationTimestamp().Time
+}
+
+// GetConditions returns the status conditions
+func (b BackendTLSPolicy) GetConditions() []metav1.Condition {
+	return b.Status.Conditions
+}
+
 // GetNamespacedName returns the policy's name
 func (b BackendTLSPolicy) GetNamespacedName() types.NamespacedName {
 	return types.NamespacedName{
 		Namespace: b.Namespace,
 		Name:      b.Name,
 	}
+}
+
+// GetTargetRefs returns the target reference of the BackendTLSPolicy.
+func (b BackendTLSPolicy) GetTargetRefs() []*CustomTargetRef {
+	return []*CustomTargetRef{&b.Spec.TargetRef}
+}
+
+// SetConditionForObservedGeneration sets the condition for the observed generation of the BackendTLSPolicy.
+func (b *BackendTLSPolicy) SetConditionForObservedGeneration(
+	observedGeneration int64,
+	conditionType PolicyConditionType,
+	status metav1.ConditionStatus,
+	reason PolicyConditionReason,
+	message string,
+	transitionTime metav1.Time,
+) error {
+	return SetConditionForObservedGeneration(
+		b,
+		observedGeneration,
+		conditionType,
+		status,
+		reason,
+		message,
+		transitionTime,
+	)
+}
+
+// ResetConditions resets the conditions of the BackendTLSPolicy.
+func (b *BackendTLSPolicy) ResetConditions() {
+	b.Status.Conditions = []metav1.Condition{}
+}
+
+// CopyWithAncestorStatuses satisfies the Policy interface from the Policies package.
+func (b *BackendTLSPolicy) CopyWithAncestorStatuses([]PolicyRefStatus) client.Object {
+	panic("BackendTLSPolicy only supports a single target reference")
 }

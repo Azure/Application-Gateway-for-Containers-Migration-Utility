@@ -118,8 +118,8 @@ func registerNGINXIssues(issueLibrary map[IssueCode]IssueLibraryEntry) {
 		Code:        IssueNGINXProxySettingsPartialSupport,
 		Level:       IssueLevelWarning,
 		Description: "NGINX proxy timeout and buffer settings have partial support in AGC.",
-		Recommendation: "AGC RoutePolicy supports route timeouts. Other proxy settings may not have direct equivalents. " +
-			"Review the generated RoutePolicy and AGC documentation.",
+		Recommendation: "AGC HTTPRoute rules support request timeouts. Other proxy settings may not have direct equivalents. " +
+			"Review the generated HTTPRoute and AGC documentation.",
 	}
 
 	issueLibrary[IssueNGINXLoadBalanceNotSupported] = IssueLibraryEntry{

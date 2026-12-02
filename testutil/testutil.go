@@ -12,7 +12,6 @@ import (
 
 	core_v1 "k8s.io/api/core/v1"
 	gatewayapi_v1 "sigs.k8s.io/gateway-api/apis/v1"
-	"sigs.k8s.io/gateway-api/apis/v1alpha2"
 	gatewayapi_v1beta1 "sigs.k8s.io/gateway-api/apis/v1beta1"
 
 	albcontrollerapi_v1 "github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/crds/v1"
@@ -305,7 +304,7 @@ func MakeRoutePolicy(namespace string, name string, routeNamespace string, route
 		},
 		Spec: albcontrollerapi_v1.RoutePolicySpec{
 			TargetRef: albcontrollerapi_v1.CustomTargetRef{
-				NamespacedPolicyTargetReference: v1alpha2.NamespacedPolicyTargetReference{
+				NamespacedPolicyTargetReference: gatewayapi_v1.NamespacedPolicyTargetReference{
 					Group:     gatewayapi_v1.GroupName,
 					Kind:      k8snames.KindHTTPRoute,
 					Name:      gatewayapi_v1.ObjectName(routeName),
@@ -343,7 +342,7 @@ func MakeBackendTLSPolicy(namespace string, name string, serviceNamespace string
 		},
 		Spec: albcontrollerapi_v1.BackendTLSPolicySpec{
 			TargetRef: albcontrollerapi_v1.CustomTargetRef{
-				NamespacedPolicyTargetReference: v1alpha2.NamespacedPolicyTargetReference{
+				NamespacedPolicyTargetReference: gatewayapi_v1.NamespacedPolicyTargetReference{
 					Group:     "",
 					Kind:      k8snames.KindService,
 					Name:      gatewayapi_v1.ObjectName(serviceName),
@@ -374,7 +373,7 @@ func MakeFrontendTLSPolicy(namespace string, name string) albcontrollerapi_v1.Fr
 		},
 		Spec: albcontrollerapi_v1.FrontendTLSPolicySpec{
 			TargetRef: albcontrollerapi_v1.CustomTargetRef{
-				NamespacedPolicyTargetReference: v1alpha2.NamespacedPolicyTargetReference{
+				NamespacedPolicyTargetReference: gatewayapi_v1.NamespacedPolicyTargetReference{
 					Group:     "",
 					Kind:      k8snames.KindGateway,
 					Name:      gatewayapi_v1.ObjectName("gateway-1"),
@@ -408,7 +407,7 @@ func MakeHealthCheckPolicy(namespace string, name string, serviceNamespace strin
 		},
 		Spec: albcontrollerapi_v1.HealthCheckPolicySpec{
 			TargetRef: albcontrollerapi_v1.CustomTargetRef{
-				NamespacedPolicyTargetReference: v1alpha2.NamespacedPolicyTargetReference{
+				NamespacedPolicyTargetReference: gatewayapi_v1.NamespacedPolicyTargetReference{
 					Group:     "",
 					Kind:      k8snames.KindService,
 					Name:      gatewayapi_v1.ObjectName(serviceName),
@@ -478,7 +477,7 @@ func MakeWAFPolicy(namespace string, name string, routeNamespace string, routeNa
 		},
 		Spec: albcontrollerapi_v1.WebApplicationFirewallPolicySpec{
 			TargetRef: albcontrollerapi_v1.CustomTargetRef{
-				NamespacedPolicyTargetReference: v1alpha2.NamespacedPolicyTargetReference{
+				NamespacedPolicyTargetReference: gatewayapi_v1.NamespacedPolicyTargetReference{
 					Group:     gatewayapi_v1.GroupName,
 					Kind:      k8snames.KindHTTPRoute,
 					Name:      gatewayapi_v1.ObjectName(routeName),

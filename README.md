@@ -13,7 +13,7 @@ The Application Gateway for Containers Migration Utility automates the translati
 
 ## Prerequisites
 
-- Go 1.25 or later
+- Go 1.26 or later
 - Access to a Kubernetes cluster (for cluster mode) or YAML manifests (for files mode)
 
 ## Deployment Modes
@@ -151,7 +151,7 @@ The following Application Gateway Ingress Controller annotations are supported f
 
 | Annotation | Description | AGC Resource |
 |------------|-------------|--------------|
-| `appgw.ingress.kubernetes.io/request-timeout` | Request timeout in seconds | RoutePolicy |
+| `appgw.ingress.kubernetes.io/request-timeout` | Request timeout in seconds (1-86400) | HTTPRoute rules[].timeouts.request |
 | `appgw.ingress.kubernetes.io/cookie-based-affinity` | Enable session affinity | RoutePolicy |
 | `appgw.ingress.kubernetes.io/backend-hostname` | Backend hostname rewrite | HTTPRoute URLRewrite |
 | `appgw.ingress.kubernetes.io/backend-path-prefix` | Backend path prefix rewrite | HTTPRoute URLRewrite |
@@ -198,7 +198,7 @@ The following NGINX Ingress Controller annotations are supported for migration:
 | `nginx.ingress.kubernetes.io/server-alias` | Additional server hostnames | HTTPRoute hostnames |
 | `nginx.ingress.kubernetes.io/auth-tls-secret` | mTLS CA certificate secret | FrontendTLSPolicy |
 | `nginx.ingress.kubernetes.io/auth-tls-verify-client` | Client cert verification mode | FrontendTLSPolicy |
-| `nginx.ingress.kubernetes.io/proxy-read-timeout` | Request timeout | RoutePolicy |
+| `nginx.ingress.kubernetes.io/proxy-read-timeout` | Maps backend read-idle timeout to whole-request timeout with a migration warning (max 359999999 seconds) | HTTPRoute rules[].timeouts.request |
 | `nginx.ingress.kubernetes.io/load-balance` | Load balancing algorithm | (round_robin is default) |
 | `nginx.ingress.kubernetes.io/canary` | Enable canary deployment | HTTPRoute |
 | `nginx.ingress.kubernetes.io/canary-weight` | Canary traffic percentage | HTTPBackendRef.Weight |

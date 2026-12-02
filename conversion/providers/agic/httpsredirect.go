@@ -30,7 +30,7 @@ func (p Provider) handleSSLRedirect(
 	redirectRoute := &gatewayapi_v1.HTTPRoute{
 		TypeMeta: v1.TypeMeta{
 			Kind:       k8snames.KindHTTPRoute,
-			APIVersion: gatewayapi_v1.SchemeGroupVersion.String(),
+			APIVersion: gatewayapi_v1.GroupVersion.String(),
 		},
 		ObjectMeta: v1.ObjectMeta{
 			Name:      httpRouteRedirectname,

@@ -13,6 +13,22 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/testutil"
 )
 
+func TestNewIngressDeduplicatesHTTPRouteDestinations(t *testing.T) {
+	ingress := resources.NewIngressContext(testutil.MakeIngress("apps", "redirect", testutil.IngressOptions{}))
+	route := testutil.MakeHTTPRoute("apps", "redirect", testutil.HTTPRouteOptions{})
+	id := resources.NewK8sResourceID(&route)
+	ingress.HTTPRoutes = []types.NamespacedName{id.NamespacedName, id.NamespacedName}
+	for _, key := range []string{"redirect", "redirect-code"} {
+		annotation := resources.NewIngressAnnotationContext(key, "value")
+		annotation.AddDestination(id)
+		ingress.Annotations[key] = annotation
+	}
+	report := newIngress(ingress)
+	if len(report.MigratedIngressResources.HTTPRoutes) != 1 {
+		t.Fatalf("expected one route across ingress and annotation destinations, got %+v", report.MigratedIngressResources.HTTPRoutes)
+	}
+}
+
 func TestNewIngress(t *testing.T) {
 	newID := func(name, kind string) resources.K8sResourceID {
 		return resources.K8sResourceID{
