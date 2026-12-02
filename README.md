@@ -176,7 +176,7 @@ The following NGINX Ingress Controller annotations are supported for migration:
 
 | Annotation | Description | AGC Resource |
 |------------|-------------|--------------|
-| `nginx.ingress.kubernetes.io/rewrite-target` | URL rewrite target | HTTPRoute URLRewrite |
+| `nginx.ingress.kubernetes.io/rewrite-target` | URL rewrite target; prefix rewrites retain PathPrefix matching when combined with `use-regex` and don't apply to `app-root` redirect rules | HTTPRoute URLRewrite |
 | `nginx.ingress.kubernetes.io/app-root` | Redirect from / to app root | HTTPRoute (redirect rule) |
 | `nginx.ingress.kubernetes.io/use-regex` | Treat paths as regex | HTTPRoute path match |
 | `nginx.ingress.kubernetes.io/x-forwarded-prefix` | Add X-Forwarded-Prefix header | HTTPRoute RequestHeaderModifier |
@@ -206,6 +206,37 @@ The following NGINX Ingress Controller annotations are supported for migration:
 | `nginx.ingress.kubernetes.io/canary-by-header` | Route by header presence | HTTPHeaderMatch |
 | `nginx.ingress.kubernetes.io/canary-by-header-value` | Route by exact header value | HTTPHeaderMatch (Exact) |
 | `nginx.ingress.kubernetes.io/canary-by-header-pattern` | Route by header regex pattern | HTTPHeaderMatch (Regex) |
+| `nginx.ingress.kubernetes.io/enable-cors` | Enable CORS (default false) | HTTPRoute CORS filter on every rule |
+| `nginx.ingress.kubernetes.io/cors-allow-origin` | Comma-separated HTTP(S) origins or `*` | CORS allowOrigins |
+| `nginx.ingress.kubernetes.io/cors-allow-methods` | Comma-separated RFC 9110 methods | CORS allowMethods |
+| `nginx.ingress.kubernetes.io/cors-allow-headers` | Comma-separated request header names | CORS allowHeaders |
+| `nginx.ingress.kubernetes.io/cors-expose-headers` | Comma-separated exposed header names | CORS exposeHeaders |
+| `nginx.ingress.kubernetes.io/cors-allow-credentials` | Allow credentials (default true) | CORS allowCredentials |
+| `nginx.ingress.kubernetes.io/cors-max-age` | Preflight cache lifetime in seconds | CORS maxAge |
+
+#### CORS migration
+
+CORS settings are ignored unless `enable-cors` is true. NGINX defaults are preserved:
+origin `*`, credentials `true`, methods `GET, PUT, POST, DELETE, PATCH, OPTIONS`,
+headers `DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization`,
+no exposed headers, and max age `1728000` seconds. When the only allowed origin is `*` and
+credentials are enabled, the CORS filter sets `allowCredentials: false` and a warning is reported,
+so credentialed cross-origin requests are not allowed; list explicit origins to allow credentials.
+A warning notes that AGC wildcard matching covers HTTP(S), not NGINX's opaque/custom-scheme origins.
+On a canary Ingress (`canary: "true"`), CORS annotations are ignored with a warning and the canary
+HTTPRoute gets no CORS filter; manually apply the main Ingress's CORS filter to the canary HTTPRoute.
+A canary Ingress without CORS annotations also gets a warning naming any main Ingress with the same
+host and path that enables CORS, because its HTTPRoute lacks that main Ingress's CORS filter.
+
+Active invalid or unrepresentable settings produce errors and **no CORS filter**;
+review the migration report before deploying an incomplete route. Rejected settings include
+`null`/custom-scheme origins, subdomain wildcards (AGC's multi-label matching would broaden
+NGINX's single-label access), paths/user info in origins, unsupported methods,
+wildcard methods/request headers, mixed wildcard lists, and zero/negative/overflowing
+max ages. AGC requires max age `1`–`2147483647`, at most 64 origins/headers and 9 methods.
+Invalid values are not silently replaced with potentially more permissive NGINX fallback defaults.
+AGIC has no native CORS annotations; this support is NGINX-only.
+See [AGC CORS behavior and prerequisites](https://aka.ms/agc/cors/configure).
 
 ## Migration Report
 

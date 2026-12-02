@@ -27,6 +27,15 @@ func NewProvider(input resources.AGICResources) Provider {
 // GetAnnotationHandlers returns the annotation handlers for NGINX.
 func (p Provider) GetAnnotationHandlers() map[string]conversion.AnnotationHandler {
 	return map[string]conversion.AnnotationHandler{
+		// CORS settings are validated together, independently of annotation order.
+		AnnotationEnableCORS:           p.handleCORS,
+		AnnotationCORSAllowOrigin:      p.handleCORS,
+		AnnotationCORSAllowMethods:     p.handleCORS,
+		AnnotationCORSAllowHeaders:     p.handleCORS,
+		AnnotationCORSExposeHeaders:    p.handleCORS,
+		AnnotationCORSAllowCredentials: p.handleCORS,
+		AnnotationCORSMaxAge:           p.handleCORS,
+
 		// Client certificate authentication (mTLS)
 		AnnotationAuthTLSSecret:             p.handleAuthTLSSecret,
 		AnnotationAuthTLSVerifyClient:       p.handleAuthTLSVerifyClient,

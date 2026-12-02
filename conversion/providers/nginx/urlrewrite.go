@@ -2,6 +2,7 @@ package nginx
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -36,6 +37,11 @@ func (p Provider) handleRewriteTarget(
 	// Process each rule and selectively apply URL rewrite
 	for ruleIdx := range route.Spec.Rules {
 		rule := &route.Spec.Rules[ruleIdx]
+		if slices.ContainsFunc(rule.Filters, func(filter gatewayapi_v1.HTTPRouteFilter) bool {
+			return filter.Type == gatewayapi_v1.HTTPRouteFilterRequestRedirect
+		}) {
+			continue
+		}
 
 		// Determine if this rule's path pattern is a regex pattern
 		// (contains regex metacharacters like (), .*, etc.)
@@ -98,14 +104,12 @@ func (p Provider) handleRewriteTarget(
 			})
 		}
 
-		// Update the path match type to PathPrefix for Gateway API compatibility
-		// since regex paths are not fully supported and we're converting to prefix matching
-		if isRegexPath && len(rule.Matches) > 0 && rule.Matches[0].Path != nil {
-			// Extract the prefix from the regex pattern (before any regex metacharacters)
-			prefix := extractPrefixFromRegex(pathValue)
-			prefixType := gatewayapi_v1.PathMatchPathPrefix
-			rule.Matches[0].Path.Type = &prefixType
-			rule.Matches[0].Path.Value = &prefix
+		// ReplacePrefixMatch requires a PathPrefix match, including after use-regex.
+		if len(rule.Matches) > 0 && rule.Matches[0].Path != nil {
+			rule.Matches[0].Path.Type = ptr.To(gatewayapi_v1.PathMatchPathPrefix)
+			if isRegexPath {
+				rule.Matches[0].Path.Value = ptr.To(extractPrefixFromRegex(pathValue))
+			}
 		}
 	}
 
@@ -184,6 +188,14 @@ func (p Provider) handleUseRegex(
 	regexType := gatewayapi_v1.PathMatchRegularExpression
 
 	for i := range route.Spec.Rules {
+		rule := &route.Spec.Rules[i]
+		if slices.ContainsFunc(rule.Filters, func(filter gatewayapi_v1.HTTPRouteFilter) bool {
+			return filter.Type == gatewayapi_v1.HTTPRouteFilterRequestRedirect ||
+				(filter.URLRewrite != nil && filter.URLRewrite.Path != nil &&
+					filter.URLRewrite.Path.Type == gatewayapi_v1.PrefixMatchHTTPPathModifier)
+		}) {
+			continue
+		}
 		for j := range route.Spec.Rules[i].Matches {
 			if route.Spec.Rules[i].Matches[j].Path != nil {
 				route.Spec.Rules[i].Matches[j].Path.Type = &regexType

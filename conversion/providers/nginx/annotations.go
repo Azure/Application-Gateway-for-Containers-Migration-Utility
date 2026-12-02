@@ -100,13 +100,13 @@ const (
 	AnnotationConnectionProxyHeader = "nginx.ingress.kubernetes.io/connection-proxy-header" // NOT IMPLEMENTED
 
 	// --- CORS ---
-	AnnotationEnableCORS           = "nginx.ingress.kubernetes.io/enable-cors"            // NOT IMPLEMENTED
-	AnnotationCORSAllowOrigin      = "nginx.ingress.kubernetes.io/cors-allow-origin"      // NOT IMPLEMENTED
-	AnnotationCORSAllowMethods     = "nginx.ingress.kubernetes.io/cors-allow-methods"     // NOT IMPLEMENTED
-	AnnotationCORSAllowHeaders     = "nginx.ingress.kubernetes.io/cors-allow-headers"     // NOT IMPLEMENTED
-	AnnotationCORSExposeHeaders    = "nginx.ingress.kubernetes.io/cors-expose-headers"    // NOT IMPLEMENTED
-	AnnotationCORSAllowCredentials = "nginx.ingress.kubernetes.io/cors-allow-credentials" //nolint:gosec // annotation key, not a credential // NOT IMPLEMENTED
-	AnnotationCORSMaxAge           = "nginx.ingress.kubernetes.io/cors-max-age"           // NOT IMPLEMENTED
+	AnnotationEnableCORS           = "nginx.ingress.kubernetes.io/enable-cors"
+	AnnotationCORSAllowOrigin      = "nginx.ingress.kubernetes.io/cors-allow-origin"
+	AnnotationCORSAllowMethods     = "nginx.ingress.kubernetes.io/cors-allow-methods"
+	AnnotationCORSAllowHeaders     = "nginx.ingress.kubernetes.io/cors-allow-headers"
+	AnnotationCORSExposeHeaders    = "nginx.ingress.kubernetes.io/cors-expose-headers"
+	AnnotationCORSAllowCredentials = "nginx.ingress.kubernetes.io/cors-allow-credentials" //nolint:gosec // annotation key, not a credential
+	AnnotationCORSMaxAge           = "nginx.ingress.kubernetes.io/cors-max-age"
 
 	// --- SSL/TLS ---
 	AnnotationSSLRedirect            = "nginx.ingress.kubernetes.io/ssl-redirect"              // IMPLEMENTED: Redirect HTTP to HTTPS
