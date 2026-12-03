@@ -41,21 +41,25 @@ func (c converter) handleIngress(graph *resources.AGCResourceGraph, gw *GatewayC
 			routes[host] = route
 		}
 
-		ingressCtx.HTTPRoutes = append(ingressCtx.HTTPRoutes, k8snames.NamespacedName(route))
-
 		if rule.HTTP == nil {
+			ingressCtx.HTTPRoutes = append(ingressCtx.HTTPRoutes, k8snames.NamespacedName(route))
 			continue
 		}
 
+		resolutionFailed := false
 		for _, path := range rule.HTTP.Paths {
 			if path.Backend.Resource != nil {
 				c.log.Warn("ignoring unsupported Ingress backend resource reference", "ingress", k8snames.NamespacedName(&ingressCtx.Ingress))
 				continue
 			}
 
-			if path.Backend.Service.Port.Name != "" && path.Backend.Service.Port.Number == 0 {
-				// TODO: implement support for this
-				c.log.Warn("ignoring unsupported Ingress backend service port name reference", "ingress", k8snames.NamespacedName(&ingressCtx.Ingress))
+			port, err := c.resolveServicePort(ingressCtx.Ingress.Namespace, path.Backend.Service)
+			if err != nil {
+				err = fmt.Errorf("host %q path %q: %w", host, path.Path, err)
+				c.log.Error("Failed to resolve Ingress backend Service port", "ingress", k8snames.NamespacedName(&ingressCtx.Ingress), "error", err)
+				ingressCtx.Issues = append(ingressCtx.Issues, resources.NewIssue(resources.IssueResolvingBackendServicePort, err))
+				errs = errors.Join(errs, err)
+				resolutionFailed = true
 				continue
 			}
 
@@ -63,7 +67,7 @@ func (c converter) handleIngress(graph *resources.AGCResourceGraph, gw *GatewayC
 				BackendRef: gatewayapi_v1.BackendRef{
 					BackendObjectReference: gatewayapi_v1.BackendObjectReference{
 						Name: gatewayapi_v1.ObjectName(path.Backend.Service.Name),
-						Port: ptr.To(gatewayapi_v1.PortNumber(path.Backend.Service.Port.Number)),
+						Port: ptr.To(gatewayapi_v1.PortNumber(port)),
 					},
 				},
 			}
@@ -98,6 +102,10 @@ func (c converter) handleIngress(graph *resources.AGCResourceGraph, gw *GatewayC
 			})
 		}
 
+		if resolutionFailed && len(route.Spec.Rules) == 0 {
+			continue
+		}
+		ingressCtx.HTTPRoutes = append(ingressCtx.HTTPRoutes, k8snames.NamespacedName(route))
 		err := c.handleIngressAnnotations(graph, gw, ingressCtx, NewHTTPRouteContext(route))
 		errs = errors.Join(errs, err)
 

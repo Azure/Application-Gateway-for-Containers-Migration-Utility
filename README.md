@@ -113,6 +113,15 @@ Reads ingresses from your cluster and generates Gateway API resources. This is a
 | `--waf-id`, `-w` | WAF policy ID to use in AGC |
 | `--context` | Kubernetes context to use (cluster mode only; defaults to current kubeconfig context) |
 
+## Migration Notes
+
+### Named backend ports
+
+For both AGIC and NGINX, named Ingress backend ports resolve to the referenced Service's numeric `spec.ports[].port`, not `targetPort`.
+
+- **File mode:** Ensure you include the referenced Service manifests so port names can be resolved.
+- Missing Services, unknown port names, and Service lookup failures are reported as Ingress issues; affected paths are not migrated.
+
 ## Running Tests
 
 ### Run all tests
