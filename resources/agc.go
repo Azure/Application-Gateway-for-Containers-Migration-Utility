@@ -17,6 +17,7 @@ type AGCResourceGraph struct {
 	ApplicationLoadBalancer *albcontrollerapi_v1.ApplicationLoadBalancer                               `yaml:"applicationLoadBalancer"`
 	Gateway                 *gatewayapi_v1.Gateway                                                     `yaml:"gateway"`
 	HTTPRoutes              map[types.NamespacedName]*gatewayapi_v1.HTTPRoute                          `yaml:"httpRoutes"`
+	GRPCRoutes              map[types.NamespacedName]*gatewayapi_v1.GRPCRoute                          `yaml:"grpcRoutes,omitempty"`
 	ReferenceGrants         map[types.NamespacedName]*gatewayapi_v1beta1.ReferenceGrant                `yaml:"referenceGrants"`
 	BackendTLSPolicies      map[types.NamespacedName]*albcontrollerapi_v1.BackendTLSPolicy             `yaml:"backendTLSPolicies"`
 	FrontendTLSPolicies     map[types.NamespacedName]*albcontrollerapi_v1.FrontendTLSPolicy            `yaml:"frontendTLSPolicies"`
@@ -29,6 +30,7 @@ func NewAGCResourceGraph() AGCResourceGraph {
 	return AGCResourceGraph{
 		ReferenceGrants:     make(map[types.NamespacedName]*gatewayapi_v1beta1.ReferenceGrant),
 		HTTPRoutes:          make(map[types.NamespacedName]*gatewayapi_v1.HTTPRoute),
+		GRPCRoutes:          make(map[types.NamespacedName]*gatewayapi_v1.GRPCRoute),
 		HealthCheckPolicies: make(map[types.NamespacedName]*albcontrollerapi_v1.HealthCheckPolicy),
 		BackendTLSPolicies:  make(map[types.NamespacedName]*albcontrollerapi_v1.BackendTLSPolicy),
 		FrontendTLSPolicies: make(map[types.NamespacedName]*albcontrollerapi_v1.FrontendTLSPolicy),

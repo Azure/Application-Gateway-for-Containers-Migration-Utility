@@ -208,7 +208,7 @@ The following NGINX Ingress Controller annotations are supported for migration:
 | `nginx.ingress.kubernetes.io/session-cookie-max-age` | Cookie max age | RoutePolicy |
 | `nginx.ingress.kubernetes.io/ssl-redirect` | Redirect HTTP to HTTPS | HTTPRoute (redirect) |
 | `nginx.ingress.kubernetes.io/force-ssl-redirect` | Force HTTPS redirect | HTTPRoute (redirect) |
-| `nginx.ingress.kubernetes.io/backend-protocol` | Backend protocol (HTTP/HTTPS/GRPC/GRPCS) | BackendTLSPolicy |
+| `nginx.ingress.kubernetes.io/backend-protocol` | Backend protocol (HTTP/HTTPS/GRPC/GRPCS) | HTTPRoute or GRPCRoute; BackendTLSPolicy for HTTPS/GRPCS |
 | `nginx.ingress.kubernetes.io/upstream-vhost` | Custom Host header to backend | HTTPRoute URLRewrite |
 | `nginx.ingress.kubernetes.io/permanent-redirect` | 301 redirect to URL | HTTPRoute RequestRedirect |
 | `nginx.ingress.kubernetes.io/permanent-redirect-code` | Custom permanent redirect code | HTTPRoute RequestRedirect |
@@ -285,6 +285,24 @@ nginx.ingress.kubernetes.io/mirror-request-body: "on" # also the default
 - Unsupported groups emit no mirror filter and appear under `unsupported`; invalid URLs, unresolved Services/ports, and options without `mirror-target` appear under `failed`.
 - Mirroring is all-or-nothing per Ingress: if any host cannot be mirrored, no HTTPRoute of that Ingress gets a mirror filter.
 - Successful annotations record HTTPRoute destinations. Primary routing still migrates on mirror failure.
+
+#### gRPC migration
+
+`backend-protocol: GRPC` and `GRPCS` generate Gateway API **v1 GRPCRoutes**, not HTTPRoutes, as required by [AGC gRPC routing](https://aka.ms/agc/grpc). GRPCS additionally creates a service/port-scoped BackendTLSPolicy; GRPC leaves the backend unencrypted. GRPCS migration rejects Services that require TLS on multiple ports, including ports used by other HTTPS/GRPCS Ingresses in the same namespace.
+
+Both require frontend TLS termination: provide a matching Ingress `spec.tls` entry with `secretName`. HTTPS listeners, cross-namespace Gateway parent references, and certificate ReferenceGrants are retained. Cleartext frontends are rejected rather than generated.
+
+| Ingress path | GRPCRoute match |
+|---|---|
+| Prefix `/` | All gRPC requests |
+| Prefix `/package.Service` (optional trailing `/`) | Exact service, any method |
+| Exact or Prefix `/package.Service/Method` | Exact service and method |
+
+Prefix matching respects whole path segments, not partial method-name prefixes. Repeated rules for a host become one route; reports list deduplicated `grpcRoutes` separately from `httpRoutes`. Directory, combined-file, stdout, and dry-run outputs support this kind.
+
+Migration fails closed for the entire gRPC Ingress if any path/backend cannot be represented, including regex/ImplementationSpecific paths, non-RPC paths, unresolvable named ports, resource/default backends, and more than 16 rules per host. HTTP-only annotations (rewrites, URL redirects, affinity, canary, CORS, mirroring, timeouts), unhandled TLS/authentication settings, and unknown `nginx.ingress.kubernetes.io/` annotations are reported as errors, not silently dropped. Non-NGINX annotations (for example cert-manager or Helm metadata) are reported as unsupported, as for HTTP Ingresses, and do not block migration. `ssl-redirect` and `force-ssl-redirect` accept boolean values; when enabled, they create a separate port-80 HTTPRoute redirecting to HTTPS. `use-regex` is accepted only when false (`false`, `0`, etc.); invalid booleans fail migration. `ssl-ciphers` retains the existing frontend-policy approximation warning.
+
+Any non-gRPC Ingress with the exact same hostname string as a gRPC Ingress (with or without TLS) causes the gRPC Ingress to be rejected; use a dedicated hostname for gRPC. Exact and wildcard hostnames use separate listeners; identical wildcard hostnames still conflict. Rules without a host do not conflict with named hosts. Host-wide NGINX regex/rewrite effects (including invalid `use-regex` values on the same hostname) and conflicting backend TLS requirements on the same Service port are also rejected. AGIC remains HTTP/HTTPS only; no gRPC AGIC annotation is introduced.
 
 ## Migration Report
 

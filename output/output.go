@@ -86,6 +86,10 @@ func Write(opts Options, report reporting.MigrationReport, result resources.AGCR
 			return err
 		}
 
+		if err := writeList(writer, "grpcroute", result.GRPCRoutes); err != nil {
+			return err
+		}
+
 		if err := writeList(writer, "referencegrant", result.ReferenceGrants); err != nil {
 			return err
 		}

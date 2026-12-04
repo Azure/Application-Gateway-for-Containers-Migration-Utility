@@ -15,6 +15,7 @@ type IngressContext struct {
 	Status      MigrationStatus
 	Issues      []Issue
 	HTTPRoutes  []types.NamespacedName
+	GRPCRoutes  []types.NamespacedName
 	Annotations map[string]*IngressAnnotationContext
 	Metadata    map[string]string // Additional metadata for cross-annotation processing
 }

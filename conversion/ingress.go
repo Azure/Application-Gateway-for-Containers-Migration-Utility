@@ -17,6 +17,10 @@ import (
 )
 
 func (c converter) handleIngress(graph *resources.AGCResourceGraph, gw *GatewayContext, ingressCtx *resources.IngressContext) error {
+	if provider, ok := c.provider.(GRPCProvider); ok && provider.IsGRPCIngress(ingressCtx) {
+		return c.handleGRPCIngress(graph, gw, ingressCtx, provider)
+	}
+
 	for _, tls := range ingressCtx.Ingress.Spec.TLS {
 		if tls.SecretName == "" {
 			c.log.Error("ingress TLS section missing secret name", "ingress", k8snames.NamespacedName(&ingressCtx.Ingress))

@@ -185,6 +185,27 @@ func (tc TestCase) compareReportToResources(t *testing.T, resources resources.AG
 			}
 		}
 
+		unaccountedForGRPCRoutes := sets.New[types.NamespacedName]()
+		for route := range resources.GRPCRoutes {
+			unaccountedForGRPCRoutes.Insert(route)
+		}
+		for _, ingress := range report.AGICResources.Ingresses {
+			for _, route := range ingress.MigratedIngressResources.GRPCRoutes {
+				if _, ok := resources.GRPCRoutes[route]; !ok {
+					t.Errorf("Report lists GRPCRoute %s as migrated, but it is missing from output resources", route.String())
+				}
+				unaccountedForGRPCRoutes.Delete(route)
+			}
+		}
+		if unaccountedForGRPCRoutes.Len() > 0 {
+			t.Errorf("Migrated resources includes unexpected GRPCRoutes: %v", unaccountedForGRPCRoutes.UnsortedList())
+		}
+		for _, route := range report.AGCResources.GRPCRoutes {
+			if _, ok := resources.GRPCRoutes[route]; !ok {
+				t.Errorf("Report lists GRPCRoute %s, but it is missing from resources", route.String())
+			}
+		}
+
 		for _, policy := range report.AGCResources.HealthCheckPolicies {
 			if _, ok := resources.HealthCheckPolicies[policy]; !ok {
 				t.Errorf("Report lists HealthCheckPolicy %s, but it is missing from resources", policy.String())
@@ -329,6 +350,13 @@ func loadResources(t *testing.T, files []string) resources.AGCResourceGraph {
 			graphInserter: func(obj any) {
 				route := obj.(*gatewayapi_v1.HTTPRoute)
 				result.HTTPRoutes[k8snames.NamespacedName(route)] = route
+			},
+		},
+		k8snames.KindGRPCRoute: {
+			factory: func() any { return &gatewayapi_v1.GRPCRoute{} },
+			graphInserter: func(obj any) {
+				route := obj.(*gatewayapi_v1.GRPCRoute)
+				result.GRPCRoutes[k8snames.NamespacedName(route)] = route
 			},
 		},
 		k8snames.KindReferenceGrant: {

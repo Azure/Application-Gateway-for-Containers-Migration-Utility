@@ -46,6 +46,7 @@ type AGCResources struct {
 	ApplicationLoadBalancer       *types.NamespacedName  `yaml:"applicationLoadBalancer,omitempty"`
 	Gateway                       types.NamespacedName   `yaml:"gateway"`
 	HTTPRoutes                    []types.NamespacedName `yaml:"httpRoutes"`
+	GRPCRoutes                    []types.NamespacedName `yaml:"grpcRoutes,omitempty"`
 	ReferenceGrants               []types.NamespacedName `yaml:"referenceGrants,omitempty"`
 	HealthCheckPolicies           []types.NamespacedName `yaml:"healthCheckPolicies"`
 	RoutePolicies                 []types.NamespacedName `yaml:"routePolicies"`
@@ -104,6 +105,10 @@ func NewReport(
 		report.AGCResources.HTTPRoutes = append(report.AGCResources.HTTPRoutes, name)
 	}
 
+	for name := range agcResources.GRPCRoutes {
+		report.AGCResources.GRPCRoutes = append(report.AGCResources.GRPCRoutes, name)
+	}
+
 	for name := range agcResources.ReferenceGrants {
 		report.AGCResources.ReferenceGrants = append(report.AGCResources.ReferenceGrants, name)
 	}
@@ -159,7 +164,7 @@ func NewMetadata(source AGICResourcesSource, opts conversion.Options) Metadata {
 
 func (agc AGCResources) sortContents() {
 	for _, s := range []*[]types.NamespacedName{
-		&agc.HTTPRoutes, &agc.HealthCheckPolicies, &agc.RoutePolicies, &agc.WebApplicationFirewalPolicies,
+		&agc.HTTPRoutes, &agc.GRPCRoutes, &agc.HealthCheckPolicies, &agc.RoutePolicies, &agc.WebApplicationFirewalPolicies,
 		&agc.FrontendTLSPolicies, &agc.BackendTLSPolicies,
 	} {
 		slices.SortFunc(*s, namespacedNameCmp)

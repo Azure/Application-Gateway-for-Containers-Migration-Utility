@@ -2,6 +2,7 @@ package nginx
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/conversion"
@@ -21,10 +22,10 @@ func (p Provider) handleBackendProtocol(
 	protocol := strings.ToLower(annotationCtx.Value)
 
 	switch protocol {
-	case "http":
+	case "http", "grpc":
 		annotationCtx.SetStatus(resources.MigrationStatusCompleted)
 		return nil
-	case "https":
+	case "https", "grpcs":
 		backends := conversion.NewBackendGroup(routeCtx)
 		if err := backends.Apply(func(service conversion.ServiceDetails) error {
 			policy := output.GetOrCreateBackendTLSPolicy(service.NamespacedName)
@@ -44,32 +45,6 @@ func (p Provider) handleBackendProtocol(
 			annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueCreatingBackendTLSPolicy, err))
 
 			return err
-		}
-
-		annotationCtx.SetStatus(resources.MigrationStatusCompleted)
-
-		return nil
-	case "grpc", "grpcs":
-		annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueGRPCNotSupportedByTool, nil))
-		if protocol == "grpcs" {
-			backends := conversion.NewBackendGroup(routeCtx)
-			if err := backends.Apply(func(service conversion.ServiceDetails) error {
-				policy := output.GetOrCreateBackendTLSPolicy(service.NamespacedName)
-				ports := newPortSet(policy.Spec.Default.Ports...)
-				if service.Port != nil {
-					ports.InsertInts(int(*service.Port))
-				}
-				policy.Spec.Default.Ports = ports.List()
-				annotationCtx.AddDestination(resources.NewK8sResourceID(policy))
-				return nil
-			}); err != nil {
-				annotationCtx.SetStatus(resources.MigrationStatusError)
-
-				err = fmt.Errorf("failed to create backend TLS policy for GRPCS backend protocol: %w", err)
-				annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueCreatingBackendTLSPolicy, err))
-
-				return err
-			}
 		}
 
 		annotationCtx.SetStatus(resources.MigrationStatusCompleted)
@@ -116,6 +91,7 @@ func (ps *backendTLSPortSet) List() []crds_v1.BackendTLSPolicyPort {
 	for _, p := range ps.ports {
 		result = append(result, p)
 	}
+	slices.SortFunc(result, func(a, b crds_v1.BackendTLSPolicyPort) int { return a.Port - b.Port })
 
 	return result
 }

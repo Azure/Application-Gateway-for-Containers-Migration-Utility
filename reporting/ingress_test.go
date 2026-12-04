@@ -15,6 +15,28 @@ import (
 
 const testNamespace = "namespace"
 
+func TestIngressRouteDestinationsAreDeduplicated(t *testing.T) {
+	ingress := resources.NewIngressContext(testutil.MakeIngress("apps", "rpc", testutil.IngressOptions{}))
+	http := types.NamespacedName{Namespace: "apps", Name: "http"}
+	grpc := types.NamespacedName{Namespace: "apps", Name: "grpc"}
+	ingress.HTTPRoutes = []types.NamespacedName{http, http}
+	ingress.GRPCRoutes = []types.NamespacedName{grpc, grpc}
+	annotation := resources.NewIngressAnnotationContext("backend-protocol", "GRPC")
+	annotation.AddDestination(resources.K8sResourceID{
+		GroupVersionKind: schema.GroupVersionKind{Kind: k8snames.KindHTTPRoute},
+		NamespacedName:   http,
+	})
+	annotation.AddDestination(resources.K8sResourceID{
+		GroupVersionKind: schema.GroupVersionKind{Kind: k8snames.KindGRPCRoute},
+		NamespacedName:   grpc,
+	})
+	ingress.Annotations[annotation.Key] = annotation
+	got := newIngress(ingress)
+	if len(got.MigratedIngressResources.HTTPRoutes) != 1 || len(got.MigratedIngressResources.GRPCRoutes) != 1 {
+		t.Fatalf("route counts include duplicate source/destination references: %#v", got.MigratedIngressResources)
+	}
+}
+
 func TestNewIngressDeduplicatesHTTPRouteDestinations(t *testing.T) {
 	ingress := resources.NewIngressContext(testutil.MakeIngress("apps", "redirect", testutil.IngressOptions{}))
 	route := testutil.MakeHTTPRoute("apps", "redirect", testutil.HTTPRouteOptions{})

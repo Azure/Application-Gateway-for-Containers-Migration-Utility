@@ -3,6 +3,7 @@ package k8snames
 const (
 	ALBAPIVersion                     = "alb.networking.azure.io/v1"
 	KindHTTPRoute                     = "HTTPRoute"
+	KindGRPCRoute                     = "GRPCRoute"
 	KindSecret                        = "Secret"
 	KindGateway                       = "Gateway"
 	KindService                       = "Service"

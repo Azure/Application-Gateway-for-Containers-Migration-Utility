@@ -1,0 +1,67 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rpc
+  namespace: apps
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: GRPC
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [grpc.example.com, other.grpc.example.com]
+      secretName: frontend-tls
+  rules:
+    - host: grpc.example.com
+      http:
+        paths:
+          - path: /hello.v1.Greeter/SayHello
+            pathType: Exact
+            backend:
+              service:
+                name: greeter
+                port:
+                  number: 50051
+    - host: grpc.example.com
+      http:
+        paths:
+          - path: /health.v1.Health/
+            pathType: Prefix
+            backend:
+              service:
+                name: health
+                port:
+                  number: 50052
+    - host: other.grpc.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: greeter
+                port:
+                  number: 50051
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: secure-rpc
+  namespace: apps
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: GRPCS
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [secure.grpc.example.com]
+      secretName: frontend-tls
+  rules:
+    - host: secure.grpc.example.com
+      http:
+        paths:
+          - path: /hello.v1.Greeter/SayHello
+            pathType: Exact
+            backend:
+              service:
+                name: secure-greeter
+                port:
+                  number: 50053

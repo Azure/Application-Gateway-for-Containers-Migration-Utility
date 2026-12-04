@@ -24,7 +24,6 @@ const (
 	IssueNGINXCanaryByCookieNotSupported
 	IssueNGINXModSecurityTransactionID
 	IssueNGINXRewriteTargetCaptureGroups
-	IssueGRPCNotSupportedByTool
 )
 
 func init() {
@@ -207,12 +206,5 @@ func registerNGINXIssues(issueLibrary map[IssueCode]IssueLibraryEntry) {
 			"The regex path has been converted to a prefix match, and the rewrite approximates stripping that prefix.",
 		Recommendation: "Review the generated HTTPRoute. For the common pattern of stripping a path prefix " +
 			"(e.g., /api/v1/(.*) rewritten to /$1), the conversion should work correctly.",
-	}
-
-	issueLibrary[IssueGRPCNotSupportedByTool] = IssueLibraryEntry{
-		Code:           IssueGRPCNotSupportedByTool,
-		Level:          IssueLevelError,
-		Description:    "The migration tool does not the creation of GRPCRoutes",
-		Recommendation: "Replace the generated HTTPRoute create a Gateway API GRPCRoute object that targets your backend.",
 	}
 }
