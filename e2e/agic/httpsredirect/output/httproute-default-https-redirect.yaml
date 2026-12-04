@@ -14,6 +14,7 @@ spec:
   - filters:
     - requestRedirect:
         scheme: https
+        statusCode: 301
       type: RequestRedirect
     matches:
     - path:

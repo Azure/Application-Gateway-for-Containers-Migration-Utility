@@ -1,6 +1,7 @@
 package conversion
 
 import (
+	"errors"
 	"testing"
 
 	core_v1 "k8s.io/api/core/v1"
@@ -20,6 +21,31 @@ const (
 	testFirstDomain      = "example-1.com"
 	testSecondDomain     = "example-2.com"
 )
+
+func TestBackendGroupApplyEmpty(t *testing.T) {
+	for _, group := range []BackendGroup{{}, {services: map[types.NamespacedName]ServiceDetails{}}} {
+		err := group.Apply(func(ServiceDetails) error {
+			t.Fatal("an empty backend group must not invoke the callback")
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("applying to an empty backend group must be a no-op: %v", err)
+		}
+	}
+}
+
+func TestBackendGroupApplyErrors(t *testing.T) {
+	wantErr := errors.New("backend policy failed")
+	group := BackendGroup{services: map[types.NamespacedName]ServiceDetails{
+		{Name: "backend"}: {},
+	}}
+	for _, applyErr := range []error{nil, wantErr} {
+		err := group.Apply(func(ServiceDetails) error { return applyErr })
+		if !errors.Is(err, applyErr) {
+			t.Fatalf("backend callback error must be preserved: got %v, want %v", err, applyErr)
+		}
+	}
+}
 
 func TestNewBackendGroup(t *testing.T) {
 	agicResources := resources.NewAGICResources(nil, nil)

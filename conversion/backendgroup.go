@@ -52,6 +52,10 @@ func NewBackendGroup(routeCtx *HTTPRouteContext) BackendGroup {
 }
 
 func (bg BackendGroup) Apply(fn func(service ServiceDetails) error) error {
+	if len(bg.services) == 0 {
+		return nil
+	}
+
 	var errs error
 
 	allAppliesFailed := true

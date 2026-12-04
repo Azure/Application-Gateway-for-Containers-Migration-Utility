@@ -1,6 +1,9 @@
 package agic
 
 import (
+	"net/http"
+	"strconv"
+
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 	gatewayapi_v1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -21,7 +24,17 @@ func (p Provider) handleSSLRedirect(
 	_ *resources.IngressContext,
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
+	enabled, err := strconv.ParseBool(annotationCtx.Value)
+	if err != nil {
+		annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueInvalidAnnotationValue, err))
+		return err
+	}
+	if !enabled {
+		annotationCtx.SetStatus(resources.MigrationStatusIgnored)
+		return nil
+	}
 	if gwCtx.HasHTTPSRedirect {
+		annotationCtx.SetStatus(resources.MigrationStatusCompleted)
 		return nil
 	}
 
@@ -62,7 +75,8 @@ func (p Provider) handleSSLRedirect(
 						{
 							Type: gatewayapi_v1.HTTPRouteFilterRequestRedirect,
 							RequestRedirect: &gatewayapi_v1.HTTPRequestRedirectFilter{
-								Scheme: ptr.To("https"),
+								Scheme:     ptr.To("https"),
+								StatusCode: ptr.To(http.StatusMovedPermanently),
 							},
 						},
 					},
