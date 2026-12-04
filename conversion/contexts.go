@@ -182,6 +182,9 @@ func (g *GatewayContext) EnsureHTTPSListener(graph *resources.AGCResourceGraph, 
 			},
 		},
 	}
+	if hostname == "" {
+		listener.Hostname = nil
+	}
 
 	key := ListenerKey{Hostname: hostname, Port: 443}
 	g.HTTPSListeners[key] = listener

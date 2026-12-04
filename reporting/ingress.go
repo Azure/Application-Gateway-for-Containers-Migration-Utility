@@ -15,6 +15,7 @@ type Ingress struct {
 	types.NamespacedName     `yaml:",inline"`
 	MigratedIngressResources struct {
 		HTTPRoutes      []types.NamespacedName `yaml:"httpRoutes"` // List of HTTPRoutes created from this Ingress
+		GRPCRoutes      []types.NamespacedName `yaml:"grpcRoutes,omitempty"`
 		ReferenceGrants []types.NamespacedName `yaml:"referenceGrants,omitempty"`
 
 		// We will want to consciously decide what to include in the report, these may not make sense
@@ -74,12 +75,19 @@ func newIngress(ingress *resources.IngressContext) Ingress {
 	frontendTLSPolicies := sets.New[types.NamespacedName]()
 	routePolicies := sets.New[types.NamespacedName]()
 	httpRoutes := sets.New[types.NamespacedName]()
+	grpcRoutes := sets.New[types.NamespacedName]()
 	webApplicationFirewallPolicies := sets.New[types.NamespacedName]()
 
 	for _, route := range ingress.HTTPRoutes {
 		if !httpRoutes.Has(route) {
 			reportIngress.MigratedIngressResources.HTTPRoutes = append(reportIngress.MigratedIngressResources.HTTPRoutes, route)
 			httpRoutes.Insert(route)
+		}
+	}
+	for _, route := range ingress.GRPCRoutes {
+		if !grpcRoutes.Has(route) {
+			reportIngress.MigratedIngressResources.GRPCRoutes = append(reportIngress.MigratedIngressResources.GRPCRoutes, route)
+			grpcRoutes.Insert(route)
 		}
 	}
 
@@ -117,6 +125,11 @@ func newIngress(ingress *resources.IngressContext) Ingress {
 				if _, ok := httpRoutes[policy.NamespacedName]; !ok {
 					reportIngress.MigratedIngressResources.HTTPRoutes = append(reportIngress.MigratedIngressResources.HTTPRoutes, policy.NamespacedName)
 					httpRoutes.Insert(policy.NamespacedName)
+				}
+			case k8snames.KindGRPCRoute:
+				if !grpcRoutes.Has(policy.NamespacedName) {
+					reportIngress.MigratedIngressResources.GRPCRoutes = append(reportIngress.MigratedIngressResources.GRPCRoutes, policy.NamespacedName)
+					grpcRoutes.Insert(policy.NamespacedName)
 				}
 			case k8snames.KindBackendTLSPolicy:
 				if _, ok := backendTLSPolicies[policy.NamespacedName]; !ok {
@@ -191,4 +204,5 @@ func (i Ingress) sortContents() {
 	}
 
 	slices.SortFunc(i.MigratedIngressResources.HTTPRoutes, namespacedNameCmp)
+	slices.SortFunc(i.MigratedIngressResources.GRPCRoutes, namespacedNameCmp)
 }

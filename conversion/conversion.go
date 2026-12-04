@@ -140,6 +140,9 @@ func Convert(input resources.AGICResources, opts Options) (resources.AGCResource
 				fmt.Errorf("--frontend public overrides AGIC USE_PRIVATE_IP=true; the public frontend was selected")))
 		}
 		err := converter.handleIngress(&graph, gwContext, input.IngressContexts[ingressNN])
+		if err != nil {
+			converter.log.Error("Ingress conversion failed", "ingress", ingressNN, "error", err)
+		}
 		ingressCtx := input.IngressContexts[ingressNN]
 		ingressCtx.MigrationComplete(err)
 	}

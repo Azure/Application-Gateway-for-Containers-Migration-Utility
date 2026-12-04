@@ -27,6 +27,9 @@ func TestNGINXHandleBackendProtocol(t *testing.T) {
 			if err != nil {
 				t.Errorf("handleBackendProtocol returned error: %v", err)
 			}
+			if annotationCtx.Status() != resources.MigrationStatusCompleted {
+				t.Fatalf("supported protocol %s has status %s", tc.protocol, annotationCtx.Status())
+			}
 
 			hasPolicy := len(testGraph.BackendTLSPolicies) > 0
 			if hasPolicy != tc.expectPolicy {
