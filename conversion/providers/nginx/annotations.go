@@ -122,7 +122,7 @@ const (
 	AnnotationPermanentRedirectCode = "nginx.ingress.kubernetes.io/permanent-redirect-code" // IMPLEMENTED: Custom redirect code (301, 308)
 	AnnotationTemporalRedirect      = "nginx.ingress.kubernetes.io/temporal-redirect"       // IMPLEMENTED: 302 redirect to URL
 	AnnotationTemporalRedirectCode  = "nginx.ingress.kubernetes.io/temporal-redirect-code"  // IMPLEMENTED: Custom redirect code (302, 303, 307)
-	AnnotationFromToWWWRedirect     = "nginx.ingress.kubernetes.io/from-to-www-redirect"    // IMPLEMENTED: Redirect to www subdomain
+	AnnotationFromToWWWRedirect     = "nginx.ingress.kubernetes.io/from-to-www-redirect"    // IMPLEMENTED: Alias HTTPRoute redirecting www.<host> <-> <host>
 
 	// --- Rate Limiting ---
 	AnnotationLimitConnections     = "nginx.ingress.kubernetes.io/limit-connections"      // NOT IMPLEMENTED

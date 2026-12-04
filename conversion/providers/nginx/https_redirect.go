@@ -1,6 +1,7 @@
 package nginx
 
 import (
+	"net/http"
 	"strconv"
 
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -77,7 +78,8 @@ func (p Provider) handleSSLRedirect(
 						{
 							Type: gatewayapi_v1.HTTPRouteFilterRequestRedirect,
 							RequestRedirect: &gatewayapi_v1.HTTPRequestRedirectFilter{
-								Scheme: ptr.To("https"),
+								Scheme:     ptr.To("https"),
+								StatusCode: ptr.To(http.StatusPermanentRedirect),
 							},
 						},
 					},

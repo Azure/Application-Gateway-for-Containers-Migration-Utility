@@ -18,7 +18,7 @@ const (
 	IssueNGINXRedirectURLInvalid
 	IssueNGINXRedirectCodeInvalid
 	IssueNGINXFromToWWWRedirectNoHost
-	IssueNGINXFromToWWWRedirectPartial
+	IssueNGINXFromToWWWRedirectAliasDefined
 	IssueNGINXCanaryWeightRequiresManualMerge
 	IssueNGINXCanaryHeaderApproximated
 	IssueNGINXCanaryByCookieNotSupported
@@ -141,25 +141,24 @@ func registerNGINXIssues(issueLibrary map[IssueCode]IssueLibraryEntry) {
 		Code:        IssueNGINXRedirectCodeInvalid,
 		Level:       IssueLevelNotSupported,
 		Description: "The redirect status code specified is not valid or not supported.",
-		Recommendation: "Use valid HTTP redirect status codes. For permanent redirects: 301 or 308. " +
-			"For temporary redirects: 302, 303, or 307.",
+		Recommendation: "AGC supports redirect status codes 301, 302, 303, 307 and 308; 300, 304, 305 and 306 are not supported. " +
+			"Use an integer code supported by both NGINX and AGC (temporal-redirect-code: 301, 302, 303 or 307; " +
+			"permanent-redirect-code: 301, 302, 303, 307 or 308).",
 	}
 
 	issueLibrary[IssueNGINXFromToWWWRedirectNoHost] = IssueLibraryEntry{
 		Code:           IssueNGINXFromToWWWRedirectNoHost,
 		Level:          IssueLevelNotSupported,
-		Description:    "Cannot apply from-to-www-redirect because no host is specified in the Ingress rules.",
-		Recommendation: "Ensure the Ingress has at least one rule with a host specified to enable www redirection.",
+		Description:    "Cannot apply from-to-www-redirect because the Ingress rule has no specific host.",
+		Recommendation: "Specify a non-wildcard host in the Ingress rules to enable www redirection.",
 	}
 
-	issueLibrary[IssueNGINXFromToWWWRedirectPartial] = IssueLibraryEntry{
-		Code:  IssueNGINXFromToWWWRedirectPartial,
+	issueLibrary[IssueNGINXFromToWWWRedirectAliasDefined] = IssueLibraryEntry{
+		Code:  IssueNGINXFromToWWWRedirectAliasDefined,
 		Level: IssueLevelWarning,
-		Description: "The from-to-www-redirect annotation is partially supported. In NGINX, this creates a " +
-			"separate server block for the non-www domain that redirects to www. In Gateway API, you may need " +
-			"to create a separate HTTPRoute for the non-www hostname.",
-		Recommendation: "Create an additional HTTPRoute with the non-www hostname that " +
-			"redirects to the www hostname using a RequestRedirect filter.",
+		Description: "The from-to-www-redirect annotation has no effect because an Ingress already defines the www alias host. " +
+			"NGINX serves the alias host from that Ingress instead of redirecting it.",
+		Recommendation: "No redirect HTTPRoute is generated for the alias host. Remove the annotation or the alias host rule to make the intent explicit.",
 	}
 
 	issueLibrary[IssueNGINXCanaryWeightRequiresManualMerge] = IssueLibraryEntry{

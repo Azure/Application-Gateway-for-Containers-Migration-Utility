@@ -77,9 +77,13 @@ func TestNGINXRewriteAnnotationOrder(t *testing.T) {
 				values := map[string]string{
 					AnnotationAppRoot: "/app", AnnotationRewriteTarget: tc.replacement, AnnotationUseRegex: "true",
 				}
+				ingress := resources.NewIngressContext(testutil.MakeIngress(route.Namespace, route.Name, testutil.IngressOptions{}))
 				for _, key := range order {
-					annotation := resources.NewIngressAnnotationContext(key, values[key])
-					if err := provider.GetAnnotationHandlers()[key](graph, gw, routeCtx, nil, annotation); err != nil {
+					ingress.Annotations[key] = resources.NewIngressAnnotationContext(key, values[key])
+				}
+				for _, key := range order {
+					annotation := ingress.Annotations[key]
+					if err := provider.GetAnnotationHandlers()[key](graph, gw, routeCtx, ingress, annotation); err != nil {
 						t.Fatalf("order %v: %v", order, err)
 					}
 				}

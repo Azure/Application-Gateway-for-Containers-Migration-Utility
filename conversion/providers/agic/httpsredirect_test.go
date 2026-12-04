@@ -17,7 +17,7 @@ func TestHandleSSLRedirect(t *testing.T) {
 			HasHTTPSRedirect: true,
 		}
 		output := resources.NewAGCResourceGraph()
-		err := provider.handleSSLRedirect(output, gwContext, &conversion.HTTPRouteContext{}, &resources.IngressContext{}, &resources.IngressAnnotationContext{})
+		err := provider.handleSSLRedirect(output, gwContext, &conversion.HTTPRouteContext{}, &resources.IngressContext{}, resources.NewIngressAnnotationContext(AnnotationSSLRedirect, "true"))
 		if err != nil {
 			t.Fatalf("expected no error when TLS redirect is already produced, got: %v", err)
 		}
@@ -56,5 +56,33 @@ func TestHandleSSLRedirect(t *testing.T) {
 		if *route.Spec.Rules[0].Filters[0].RequestRedirect.Scheme != "https" {
 			t.Fatalf("expected RequestRedirect filter to have HTTPS scheme, but got: %q", *route.Spec.Rules[0].Filters[0].RequestRedirect.Scheme)
 		}
+		redirect := route.Spec.Rules[0].Filters[0].RequestRedirect
+		if redirect.StatusCode == nil || *redirect.StatusCode != 301 {
+			t.Fatal("expected AGIC HTTPS redirect status 301")
+		}
 	})
+}
+
+const testInvalidValue = "invalid"
+
+func TestSSLRedirectDisabledOrInvalid(t *testing.T) {
+	for _, value := range []string{"false", testInvalidValue} {
+		t.Run(value, func(t *testing.T) {
+			provider, graph, gateway, route, ingress, annotation := setupAnnotationHandlerInputs(AnnotationSSLRedirect, value)
+			err := provider.handleSSLRedirect(graph, gateway, route, ingress, annotation)
+			if (err != nil) != (value == testInvalidValue) {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if len(graph.HTTPRoutes) != 0 || gateway.HasHTTPSRedirect {
+				t.Fatal("disabled/invalid redirect must not create output")
+			}
+			want := resources.MigrationStatusIgnored
+			if value == testInvalidValue {
+				want = resources.MigrationStatusError
+			}
+			if annotation.Status() != want {
+				t.Fatalf("expected status %s, got %s", want, annotation.Status())
+			}
+		})
+	}
 }
