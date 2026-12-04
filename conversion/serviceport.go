@@ -6,9 +6,17 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/types"
+
+	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources"
 )
 
 func (c converter) resolveServicePort(namespace string, backend *networkingv1.IngressServiceBackend) (int32, error) {
+	return ResolveServicePort(c.input, namespace, backend)
+}
+
+// ResolveServicePort returns the numeric Service port for an Ingress backend, resolving
+// named ports through the Service's spec.ports[].port (never targetPort).
+func ResolveServicePort(input resources.AGICResources, namespace string, backend *networkingv1.IngressServiceBackend) (int32, error) {
 	if backend == nil {
 		return 0, fmt.Errorf("backend has no Service reference")
 	}
@@ -19,10 +27,10 @@ func (c converter) resolveServicePort(namespace string, backend *networkingv1.In
 		namespace = corev1.NamespaceDefault
 	}
 	nn := types.NamespacedName{Namespace: namespace, Name: backend.Name}
-	if lookupErr := c.input.ServiceLookupErrors[namespace]; lookupErr != nil {
+	if lookupErr := input.ServiceLookupErrors[namespace]; lookupErr != nil {
 		return 0, fmt.Errorf("cannot resolve Service %s port %q: Service lookup failed: %w", nn, backend.Port.Name, lookupErr)
 	}
-	service := c.input.Services[nn]
+	service := input.Services[nn]
 	if service == nil {
 		return 0, fmt.Errorf("cannot resolve Service %s port %q: no input Service was provided", nn, backend.Port.Name)
 	}

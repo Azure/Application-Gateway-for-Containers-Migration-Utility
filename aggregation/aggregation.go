@@ -120,10 +120,11 @@ func (a Aggregator) AggregateFromCluster(
 	}
 
 	agicResources := resources.NewAGICResources(ingressMapToSlice(ingresses), rewriteRuleSets)
-	agicResources.Services, agicResources.ServiceLookupErrors = collectNamedPortServicesFromCluster(ctx, k8sClient, agicResources)
-	for _, namespace := range namedPortNamespaces(agicResources) {
+	namespaces := serviceLookupNamespaces(agicResources, provider == "nginx")
+	agicResources.Services, agicResources.ServiceLookupErrors = collectServicesFromCluster(ctx, k8sClient, namespaces)
+	for _, namespace := range namespaces {
 		if lookupErr := agicResources.ServiceLookupErrors[namespace]; lookupErr != nil {
-			a.log.Warn("Failed to list Services; named backend ports in this namespace cannot be resolved", "namespace", namespace, "error", lookupErr)
+			a.log.Warn("Failed to list Services; named backend ports and request mirrors in this namespace cannot be resolved", "namespace", namespace, "error", lookupErr)
 		}
 	}
 	agicResources.WAFPolicyID = wafPolicyID
@@ -148,7 +149,7 @@ func (a Aggregator) AggregateFromFiles(filepaths ...string) (resources.AGICResou
 	}
 
 	result := resources.NewAGICResources(ingressMapToSlice(ingresses), rewriteRuleSets)
-	if len(namedPortNamespaces(result)) > 0 {
+	if len(namedPortNamespaces(result)) > 0 || hasMirrorTargets(result) {
 		result.Services, err = a.collectServicesFromFiles(filepaths...)
 		if err != nil {
 			return resources.AGICResources{}, err
