@@ -11,10 +11,11 @@ import (
 
 // AGICResources covers all AGIC resources in scope for migration
 type AGICResources struct {
-	IngressContexts map[types.NamespacedName]*IngressContext
-	Services        map[types.NamespacedName]*ServiceContext
-	AppGWRewrites   map[types.NamespacedName]*AppGWRewriteContext
-	WAFPolicyID     string
+	IngressContexts     map[types.NamespacedName]*IngressContext
+	Services            map[types.NamespacedName]*ServiceContext
+	ServiceLookupErrors map[string]error
+	AppGWRewrites       map[types.NamespacedName]*AppGWRewriteContext
+	WAFPolicyID         string
 }
 
 func NewAGICResources(ingresses []networking_v1.Ingress, rewrites []appgwrewrite.AzureApplicationGatewayRewrite) AGICResources {

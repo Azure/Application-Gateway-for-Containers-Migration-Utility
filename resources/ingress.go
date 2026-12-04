@@ -11,6 +11,7 @@ const IngressClassAnnotation = "kubernetes.io/ingress.class"
 type IngressContext struct {
 	Ingress     network_v1.Ingress
 	Status      MigrationStatus
+	Issues      []Issue
 	HTTPRoutes  []types.NamespacedName
 	Annotations map[string]*IngressAnnotationContext
 	Metadata    map[string]string // Additional metadata for cross-annotation processing

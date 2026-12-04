@@ -29,6 +29,7 @@ const (
 	IssueUnsupportedAnnotationGeneric
 	IssueHostnameExtensionsNotSupportedForHTTPS
 	IssueWAFPotentialIncompatibility
+	IssueResolvingBackendServicePort
 )
 
 type IssueLevel string
@@ -73,6 +74,12 @@ func (i Issue) MigrationStatus() MigrationStatus {
 const RecommendationPleaseReviewTheErrorMessage = "Please review the error message on the related AGIC resources in the Migration Report."
 
 var IssueLibrary = map[IssueCode]IssueLibraryEntry{
+	IssueResolvingBackendServicePort: {
+		Code:           IssueResolvingBackendServicePort,
+		Level:          IssueLevelError,
+		Description:    "An Ingress backend Service port could not be resolved; the affected path was not migrated.",
+		Recommendation: "Supply the referenced Service with a matching named TCP port. In cluster mode, allow listing Services in the Ingress namespace.",
+	},
 	IssueUnsupportBackendProtocol: {
 		Code:           IssueUnsupportBackendProtocol,
 		Level:          IssueLevelNotSupported,

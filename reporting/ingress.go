@@ -27,6 +27,7 @@ type Ingress struct {
 	} `yaml:"migratedResources"`
 	Annotations Annotations               `yaml:"annotations"`
 	Result      resources.MigrationStatus `yaml:"-"`
+	Issues      []Issue                   `yaml:"issues,omitempty"`
 }
 
 type Policy struct {
@@ -63,6 +64,9 @@ func newIngress(ingress *resources.IngressContext) Ingress {
 		},
 
 		Result: ingress.Status,
+	}
+	for _, issue := range ingress.Issues {
+		reportIngress.Issues = append(reportIngress.Issues, newIssue(issue))
 	}
 
 	healthCheckPolicies := sets.New[types.NamespacedName]()
@@ -158,25 +162,22 @@ func newFailedAnnotation(annoCtx resources.IngressAnnotationContext) FailedAnnot
 		}
 
 		codes.Insert(issue.Code)
-		libraryEntry := resources.IssueLibrary[issue.Code]
-		// since here the error appears alongside the recommendation, omit the generic "please review the error" recommendation
-		if libraryEntry.Recommendation == resources.RecommendationPleaseReviewTheErrorMessage {
-			libraryEntry.Recommendation = ""
-		}
-
-		msg := ""
-		if issue.Error != nil {
-			msg = issue.Error.Error()
-		}
-
-		result.Issues = append(result.Issues, Issue{
-			Description:    libraryEntry.Description,
-			Recommendation: libraryEntry.Recommendation,
-			Message:        msg,
-		})
+		result.Issues = append(result.Issues, newIssue(issue))
 	}
 
 	return result
+}
+
+func newIssue(issue resources.Issue) Issue {
+	entry := issue.Entry()
+	if entry.Recommendation == resources.RecommendationPleaseReviewTheErrorMessage {
+		entry.Recommendation = ""
+	}
+	message := ""
+	if issue.Error != nil {
+		message = issue.Error.Error()
+	}
+	return Issue{Description: entry.Description, Recommendation: entry.Recommendation, Message: message}
 }
 
 func (i Ingress) sortContents() {
