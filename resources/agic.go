@@ -16,6 +16,17 @@ type AGICResources struct {
 	ServiceLookupErrors map[string]error
 	AppGWRewrites       map[types.NamespacedName]*AppGWRewriteContext
 	WAFPolicyID         string
+	UsePrivateIP        bool
+	AGICFrontendUnknown string
+	NGINXFrontends      map[string]NGINXFrontend
+}
+
+type NGINXFrontend struct {
+	Private bool
+	Source  string
+	// Unknown explains why exposure cannot be inferred; the public default is kept.
+	Unknown string
+	Err     error
 }
 
 func NewAGICResources(ingresses []networking_v1.Ingress, rewrites []appgwrewrite.AzureApplicationGatewayRewrite) AGICResources {

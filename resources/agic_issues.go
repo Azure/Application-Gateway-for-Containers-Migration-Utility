@@ -30,6 +30,8 @@ const (
 	IssueHostnameExtensionsNotSupportedForHTTPS
 	IssueWAFPotentialIncompatibility
 	IssueResolvingBackendServicePort
+	IssueFrontendOverridden
+	IssueFrontendInferenceUnknown
 )
 
 type IssueLevel string
@@ -79,6 +81,12 @@ var IssueLibrary = map[IssueCode]IssueLibraryEntry{
 		Level:          IssueLevelError,
 		Description:    "An Ingress backend Service port could not be resolved; the affected path was not migrated.",
 		Recommendation: "Supply the referenced Service with a matching named TCP port. In cluster mode, allow listing Services in the Ingress namespace.",
+	},
+	IssueFrontendInferenceUnknown: {
+		Code:           IssueFrontendInferenceUnknown,
+		Level:          IssueLevelWarning,
+		Description:    "Controller frontend exposure could not be determined; the public frontend was selected.",
+		Recommendation: "Review the reported reason and set --frontend public|private explicitly. Separate runs reuse resource names; rename generated resources and update their references before applying both outputs.",
 	},
 	IssueUnsupportBackendProtocol: {
 		Code:           IssueUnsupportBackendProtocol,
@@ -201,5 +209,11 @@ var IssueLibrary = map[IssueCode]IssueLibraryEntry{
 		Recommendation: "AGC supports WAF policies using Default Rule Sets 2.1 and Bot Manager Rulesets 1.0 or greater. " +
 			"Please verify your WAF policy rulesets in the Azure Portal under your WAF policy resource. " +
 			"Read more at https://aka.ms/agc/waf.",
+	},
+	IssueFrontendOverridden: {
+		Code:           IssueFrontendOverridden,
+		Level:          IssueLevelWarning,
+		Description:    "The annotation was ignored because --frontend public or private selects the Gateway frontend.",
+		Recommendation: "Confirm the selected frontend is correct, or use --frontend auto to apply the annotation.",
 	},
 }

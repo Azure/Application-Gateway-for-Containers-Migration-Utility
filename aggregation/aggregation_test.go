@@ -104,6 +104,20 @@ func TestAggregateFromCluster(t *testing.T) {
 		}
 	})
 
+	t.Run("preserves global private frontend setting", func(t *testing.T) {
+		privateClient := fake.NewClientset(makeAGICConfigMap("private-agic", map[string]string{
+			"USE_PRIVATE_IP": testTrue,
+		}))
+		collector := NewAggregator(Options{ClusterLabel: "app=ingress-azure"})
+		got, err := collector.AggregateFromCluster(t.Context(), privateClient, fakeCtrlClient, "agic")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !got.UsePrivateIP {
+			t.Fatal("AGIC global USE_PRIVATE_IP must survive aggregation")
+		}
+	})
+
 	t.Run("Fails to list AppGW Rewrite CRD", func(t *testing.T) {
 		ctrlClient := fake_ctrl.NewClientBuilder().WithInterceptorFuncs(interceptor.Funcs{
 			List: func(_ context.Context, _ client.WithWatch, list client.ObjectList, _ ...client.ListOption) error {

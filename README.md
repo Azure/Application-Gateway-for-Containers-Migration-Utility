@@ -104,6 +104,8 @@ Reads ingresses from your cluster and generates Gateway API resources. This is a
 | Option | Description |
 |--------|-------------|
 | `--byo-resource-id`, `-b` | Azure resource ID of a BYO Application Gateway for Containers |
+| `--byo-frontend-name` | Existing BYO frontend name; required for private BYO migrations |
+| `--frontend` | Frontend exposure: `auto` (default), `public` (`azure-alb-external`), or `private` (`azure-alb-internal`) |
 | `--managed-subnet-id`, `-m` | Azure resource ID of a delegated subnet for managed AGC |
 | `--provider`, `-p` | Ingress controller type: `agic` (default) or `nginx` |
 | `--ingress-class`, `-c` | IngressClass name to filter by (default: `azure/application-gateway`) |
@@ -121,6 +123,17 @@ For both AGIC and NGINX, named Ingress backend ports resolve to the referenced S
 
 - **File mode:** Ensure you include the referenced Service manifests so port names can be resolved.
 - Missing Services, unknown port names, and Service lookup failures are reported as Ingress issues; affected paths are not migrated.
+
+### Private frontends
+
+`--frontend auto` selects `azure-alb-internal` for private ingress and `azure-alb-external` for public ingress. Use `--frontend public` or `--frontend private` to override inference.
+
+- **AGIC:** `use-private-ip: "true"` or the cluster's `USE_PRIVATE_IP=true` selects private ingress. Files mode cannot determine the controller's `USE_PRIVATE_IP`; when an annotation does not establish private exposure, the utility selects public and records a warning. Set `--frontend` explicitly to avoid that assumption.
+- **NGINX:** Exposure is inferred from the application routing add-on's `NginxIngressController.spec.loadBalancerAnnotations`, or from ingress-nginx controller Deployments/DaemonSets and matching LoadBalancer Services. The annotation `service.beta.kubernetes.io/azure-load-balancer-internal: "true"` selects private ingress; private status IPs alone do not.
+- **NGINX files mode:** Include the `NginxIngressController`, or the ingress-nginx Deployment/DaemonSet, IngressClass, and Service manifests needed for inference.
+- Missing, ambiguous, or incomplete NGINX controller discovery falls back to public and records an Ingress issue in the report. An explicit public override of AGIC `USE_PRIVATE_IP=true` is also reported.
+- Invalid controller exposure settings or mixed public/private Ingresses fail automatic migration. Each run produces one Gateway. Separate runs reuse Gateway, HTTPRoute, and policy names: rename conflicting resources and update all references before applying both outputs. `--frontend private` selects private exposure; it does not create a separately named Gateway.
+- Private BYO migrations require `--byo-frontend-name` identifying an existing private frontend. For managed deployments, ALB Controller provisions the frontend. Private endpoints must be created and approved separately. See [Configure private ingress with Gateway API](https://learn.microsoft.com/azure/application-gateway/for-containers/how-to-private-ingress-gateway-api).
 
 ## Running Tests
 
@@ -161,6 +174,7 @@ The following Application Gateway Ingress Controller annotations are supported f
 | Annotation | Description | AGC Resource |
 |------------|-------------|--------------|
 | `appgw.ingress.kubernetes.io/request-timeout` | Request timeout in seconds (1-86400) | HTTPRoute rules[].timeouts.request |
+| `appgw.ingress.kubernetes.io/use-private-ip` | Select a private frontend | Gateway gatewayClassName |
 | `appgw.ingress.kubernetes.io/cookie-based-affinity` | Enable session affinity | RoutePolicy |
 | `appgw.ingress.kubernetes.io/backend-hostname` | Backend hostname rewrite | HTTPRoute URLRewrite |
 | `appgw.ingress.kubernetes.io/backend-path-prefix` | Backend path prefix rewrite | HTTPRoute URLRewrite |

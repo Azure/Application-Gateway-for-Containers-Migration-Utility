@@ -22,6 +22,7 @@ import (
 	ctrl_client "sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/aggregation"
+	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/conversion"
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/migration"
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/output"
 )
@@ -31,12 +32,12 @@ type options struct {
 	Output    output.Options
 }
 
-func main() {
+// newSharedFlags defines the flags that apply to both cluster and files commands.
+func newSharedFlags() []cli.Flag {
 	deploymentCategory := "DEPLOYMENT OPTIONS"
 	outputCategory := "OUTPUT OPTIONS"
 
-	// Define shared flags that apply to both cluster and files commands
-	sharedFlags := []cli.Flag{
+	return []cli.Flag{
 		&cli.BoolFlag{
 			Name:        "dry-run",
 			Usage:       "Execute the migration flow but only produce the migration report.",
@@ -75,6 +76,17 @@ func main() {
 			Category: deploymentCategory,
 		},
 		&cli.StringFlag{
+			Name:     "byo-frontend-name",
+			Usage:    "Name of an existing BYO frontend. Required for private BYO migrations.",
+			Category: deploymentCategory,
+		},
+		&cli.StringFlag{
+			Name:     "frontend",
+			Value:    string(conversion.FrontendAuto),
+			Usage:    "Frontend exposure: \"auto\" infers it from AGIC/NGINX configuration, \"public\" forces azure-alb-external, \"private\" forces azure-alb-internal.",
+			Category: deploymentCategory,
+		},
+		&cli.StringFlag{
 			Name:     "managed-subnet-id",
 			Aliases:  []string{"m"},
 			Usage:    "The Azure resource ID of a delegated subnet in your AKS cluster which will be used to create a managed Application Gateway for Containers deployment.",
@@ -86,6 +98,10 @@ func main() {
 			Usage:   "The provider of the source inputs, one of \"agic\", \"nginx\"",
 		},
 	}
+}
+
+func main() {
+	sharedFlags := newSharedFlags()
 
 	app := &cli.Command{
 		Name:                          "AGIC to AGC Migration Tool",
@@ -240,6 +256,12 @@ func setup(c *cli.Command) (options, error) {
 	opts.Output.OutputDir = c.String("output-dir")
 	opts.Output.OutputFile = c.String("output-file")
 	opts.Migration.Conversion.BYOResourceID = c.String("byo-resource-id")
+	opts.Migration.Conversion.BYOFrontendName = c.String("byo-frontend-name")
+	frontend, err := conversion.ParseFrontendMode(c.String("frontend"))
+	if err != nil {
+		return opts, err
+	}
+	opts.Migration.Conversion.Frontend = frontend
 	opts.Migration.Conversion.ManagedSubnetID = c.String("managed-subnet-id")
 	opts.Migration.Conversion.GatewayWAFID = c.String("waf-id")
 	opts.Migration.Aggregation.IngressClassName = c.String("ingress-class")

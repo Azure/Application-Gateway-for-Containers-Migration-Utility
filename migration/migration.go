@@ -4,6 +4,7 @@ package migration
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"k8s.io/client-go/kubernetes"
 	ctrl_client "sigs.k8s.io/controller-runtime/pkg/client"
@@ -39,6 +40,13 @@ func MigrateCluster(ctx context.Context, k8sClient kubernetes.Interface, ctrlCli
 		return resources.AGCResourceGraph{}, reporting.MigrationReport{}, err
 	}
 
+	if strings.EqualFold(providerName, ProviderNameNGINX) && !opts.Conversion.Frontend.Overridden() {
+		agicResources.NGINXFrontends, err = aggregator.NGINXFrontendsFromCluster(ctx, k8sClient, ctrlClient, agicResources)
+		if err != nil {
+			return resources.AGCResourceGraph{}, reporting.MigrationReport{}, err
+		}
+	}
+
 	return migrate(agicResources, reporting.AGICResourcesSourceCluster, opts)
 }
 
@@ -49,6 +57,20 @@ func MigrateFiles(_ context.Context, opts Options, files ...string) (resources.A
 	agicResources, err := aggregator.AggregateFromFiles(files...)
 	if err != nil {
 		return resources.AGCResourceGraph{}, reporting.MigrationReport{}, err
+	}
+
+	providerName := opts.ProviderName
+	if providerName == "" {
+		providerName = detectProvider(agicResources)
+	}
+	if strings.EqualFold(providerName, ProviderNameNGINX) && !opts.Conversion.Frontend.Overridden() {
+		agicResources.NGINXFrontends, err = aggregator.NGINXFrontendsFromFiles(agicResources, files...)
+		if err != nil {
+			return resources.AGCResourceGraph{}, reporting.MigrationReport{}, err
+		}
+	}
+	if strings.EqualFold(providerName, ProviderNameAGIC) && !opts.Conversion.Frontend.Overridden() {
+		agicResources.AGICFrontendUnknown = "AGIC files mode cannot determine the controller's USE_PRIVATE_IP setting; only use-private-ip annotations are available"
 	}
 
 	return migrate(agicResources, reporting.AGICResourcesSourceFiles, opts)

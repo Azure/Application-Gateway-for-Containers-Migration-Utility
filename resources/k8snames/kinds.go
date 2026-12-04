@@ -15,6 +15,8 @@ const (
 	KindWebApplicationFirewallPolicy  = "WebApplicationFirewallPolicy"
 	KindReferenceGrant                = "ReferenceGrant"
 	ALBExternalGatewayClassName       = "azure-alb-external"
+	ALBInternalGatewayClassName       = "azure-alb-internal"
+	ALBFrontendAddressType            = "alb.networking.azure.io/alb-frontend"
 	ALBK8sResourceNamespaceAnnotation = "alb.networking.azure.io/alb-namespace"
 	ALBK8sResourceNameAnnotation      = "alb.networking.azure.io/alb-name"
 	ALBArmResourceIDAnnotation        = "alb.networking.azure.io/alb-id"

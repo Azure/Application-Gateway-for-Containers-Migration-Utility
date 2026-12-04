@@ -1,6 +1,8 @@
 package resources
 
 import (
+	"fmt"
+
 	network_v1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/types"
 )
@@ -15,6 +17,17 @@ type IngressContext struct {
 	HTTPRoutes  []types.NamespacedName
 	Annotations map[string]*IngressAnnotationContext
 	Metadata    map[string]string // Additional metadata for cross-annotation processing
+}
+
+// RegisterIssue records an Ingress-level issue and reports whether it was new.
+func (ic *IngressContext) RegisterIssue(issue Issue) bool {
+	for _, existing := range ic.Issues {
+		if existing.Code == issue.Code && fmt.Sprint(existing.Error) == fmt.Sprint(issue.Error) {
+			return false
+		}
+	}
+	ic.Issues = append(ic.Issues, issue)
+	return true
 }
 
 func NewIngressContext(ingress network_v1.Ingress) *IngressContext {

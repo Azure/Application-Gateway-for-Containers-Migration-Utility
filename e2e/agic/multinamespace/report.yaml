@@ -7,6 +7,10 @@ inputAGICResources:
   ingresses:
   - namespace: default
     name: ingress-1
+    issues:
+    - description: Controller frontend exposure could not be determined; the public frontend was selected.
+      recommendation: Review the reported reason and set --frontend public|private explicitly. Separate runs reuse resource names; rename generated resources and update their references before applying both outputs.
+      message: AGIC files mode cannot determine the controller's USE_PRIVATE_IP setting; only use-private-ip annotations are available
     migratedResources:
       httpRoutes:
       - namespace: default
@@ -14,6 +18,10 @@ inputAGICResources:
     annotations: {}
   - namespace: second-namespace
     name: ingress-2
+    issues:
+    - description: Controller frontend exposure could not be determined; the public frontend was selected.
+      recommendation: Review the reported reason and set --frontend public|private explicitly. Separate runs reuse resource names; rename generated resources and update their references before applying both outputs.
+      message: AGIC files mode cannot determine the controller's USE_PRIVATE_IP setting; only use-private-ip annotations are available
     migratedResources:
       httpRoutes:
       - namespace: second-namespace
