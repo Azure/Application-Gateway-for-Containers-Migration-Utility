@@ -15,6 +15,45 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources"
 )
 
+const annotationMirrorTarget = "nginx.ingress.kubernetes.io/mirror-target"
+
+func ingressNamespace(ingress *resources.IngressContext) string {
+	if ingress.Ingress.Namespace == "" {
+		return corev1.NamespaceDefault
+	}
+	return ingress.Ingress.Namespace
+}
+
+func hasMirrorTarget(ingress *resources.IngressContext) bool {
+	_, ok := ingress.Annotations[annotationMirrorTarget]
+	return ok
+}
+
+func hasMirrorTargets(input resources.AGICResources) bool {
+	for _, ingress := range input.IngressContexts {
+		if hasMirrorTarget(ingress) {
+			return true
+		}
+	}
+	return false
+}
+
+// serviceLookupNamespaces returns the sorted namespaces whose Services are needed to
+// resolve named backend ports and, when includeMirrors is set, NGINX request mirror targets.
+func serviceLookupNamespaces(input resources.AGICResources, includeMirrors bool) []string {
+	namespaces := sets.New(namedPortNamespaces(input)...)
+	if includeMirrors {
+		for _, ingress := range input.IngressContexts {
+			if hasMirrorTarget(ingress) {
+				namespaces.Insert(ingressNamespace(ingress))
+			}
+		}
+	}
+	ordered := namespaces.UnsortedList()
+	slices.Sort(ordered)
+	return ordered
+}
+
 func namedPortNamespaces(input resources.AGICResources) []string {
 	namespaces := sets.New[string]()
 	for _, ingress := range input.IngressContexts {
@@ -24,11 +63,7 @@ func namedPortNamespaces(input resources.AGICResources) []string {
 			}
 			for _, path := range rule.HTTP.Paths {
 				if service := path.Backend.Service; service != nil && service.Port.Name != "" {
-					namespace := ingress.Ingress.Namespace
-					if namespace == "" {
-						namespace = corev1.NamespaceDefault
-					}
-					namespaces.Insert(namespace)
+					namespaces.Insert(ingressNamespace(ingress))
 				}
 			}
 		}
@@ -63,10 +98,12 @@ func (a Aggregator) collectServicesFromFiles(paths ...string) (map[types.Namespa
 	return services, nil
 }
 
-func collectNamedPortServicesFromCluster(ctx context.Context, client kubernetes.Interface, input resources.AGICResources) (map[types.NamespacedName]*resources.ServiceContext, map[string]error) {
+// collectServicesFromCluster lists Services only in the given namespaces. List failures
+// are returned per namespace so unaffected routing can still be migrated.
+func collectServicesFromCluster(ctx context.Context, client kubernetes.Interface, namespaces []string) (map[types.NamespacedName]*resources.ServiceContext, map[string]error) {
 	services := make(map[types.NamespacedName]*resources.ServiceContext)
 	lookupErrors := make(map[string]error)
-	for _, namespace := range namedPortNamespaces(input) {
+	for _, namespace := range namespaces {
 		list, err := client.CoreV1().Services(namespace).List(ctx, metav1.ListOptions{})
 		if err != nil {
 			lookupErrors[namespace] = err

@@ -39,6 +39,11 @@ func (p Provider) GetAnnotationHandlers() map[string]conversion.AnnotationHandle
 		AnnotationCORSAllowCredentials: p.handleCORS,
 		AnnotationCORSMaxAge:           p.handleCORS,
 
+		// Request mirroring is validated as a group by the target handler.
+		AnnotationMirrorTarget:      p.handleMirrorTarget,
+		AnnotationMirrorHost:        p.handleMirrorOption,
+		AnnotationMirrorRequestBody: p.handleMirrorOption,
+
 		// Client certificate authentication (mTLS)
 		AnnotationAuthTLSSecret:             p.handleAuthTLSSecret,
 		AnnotationAuthTLSVerifyClient:       p.handleAuthTLSVerifyClient,

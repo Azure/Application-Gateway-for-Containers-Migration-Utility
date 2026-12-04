@@ -236,6 +236,9 @@ The following NGINX Ingress Controller annotations are supported for migration:
 | `nginx.ingress.kubernetes.io/cors-expose-headers` | Comma-separated exposed header names | CORS exposeHeaders |
 | `nginx.ingress.kubernetes.io/cors-allow-credentials` | Allow credentials (default true) | CORS allowCredentials |
 | `nginx.ingress.kubernetes.io/cors-max-age` | Preflight cache lifetime in seconds | CORS maxAge |
+| `nginx.ingress.kubernetes.io/mirror-target` | Safely resolvable HTTP mirror destination | HTTPRoute RequestMirror |
+| `nginx.ingress.kubernetes.io/mirror-host` | Mirror Host compatibility check | Processed with mirror-target |
+| `nginx.ingress.kubernetes.io/mirror-request-body` | Mirror body compatibility check (`off` unsupported) | Processed with mirror-target |
 
 #### CORS migration
 
@@ -260,6 +263,28 @@ max ages. AGC requires max age `1`–`2147483647`, at most 64 origins/headers an
 Invalid values are not silently replaced with potentially more permissive NGINX fallback defaults.
 AGIC has no native CORS annotations; this support is NGINX-only.
 See [AGC CORS behavior and prerequisites](https://aka.ms/agc/cors/configure).
+
+#### Request mirroring migration
+
+`RequestMirror` copies every request's original path, query, and body without changing primary backends. No equivalent AGIC annotations exist.
+See the [input fixture](migration/testdata/request-mirroring.yaml):
+
+```yaml
+nginx.ingress.kubernetes.io/mirror-target: http://shadow.demo.svc.cluster.local:8080$request_uri
+nginx.ingress.kubernetes.io/mirror-host: $http_host-shadow
+nginx.ingress.kubernetes.io/mirror-request-body: "on" # also the default
+```
+
+- Targets must use HTTP and end in exactly `$request_uri`, without other paths, queries, or variables.
+- Use same-namespace `service.namespace.svc.cluster.local` targets, with an optional trailing dot. Shorter names are unsupported: NGINX runtime DNS ignores search domains, and two-label names can also identify external hosts.
+- Supply the existing Service or a matching numeric input Ingress backend reference. Cluster mode lists Services in mirrored namespaces; if listing fails (for example, Forbidden), those mirrors appear under `failed` and the rest of the migration continues.
+- URL ports must be numeric (default 80) and identify the **Service port**, not `targetPort`; named Service/target ports are supported through that numeric port. No Services or ReferenceGrants are fabricated.
+- Host must explicitly be `$http_host-shadow`; default/custom Hosts and `$http_host` alone are unsupported. Only the exact body value `off` disables copying and is unsupported; all other values mean `on`, matching ingress-nginx.
+- HTTPS, external/ExternalName and cross-namespace targets, incompatible backend protocols, and request rewrite, redirect (including `*-redirect-code`), header, `app-root`, and snippet annotations (even with empty values) are unsupported.
+- Mirror annotations on canary Ingresses are ignored and reported as warnings. Main-Ingress mirroring with a canary sharing a host, path, and path type (including across namespaces) is unsupported; no mirror filters are emitted.
+- Unsupported groups emit no mirror filter and appear under `unsupported`; invalid URLs, unresolved Services/ports, and options without `mirror-target` appear under `failed`.
+- Mirroring is all-or-nothing per Ingress: if any host cannot be mirrored, no HTTPRoute of that Ingress gets a mirror filter.
+- Successful annotations record HTTPRoute destinations. Primary routing still migrates on mirror failure.
 
 ## Migration Report
 

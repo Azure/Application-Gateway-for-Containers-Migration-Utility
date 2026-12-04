@@ -185,7 +185,7 @@ const (
 	AnnotationSatisfy          = "nginx.ingress.kubernetes.io/satisfy"            // NOT IMPLEMENTED
 
 	// --- Mirror ---
-	AnnotationMirrorTarget      = "nginx.ingress.kubernetes.io/mirror-target"       // NOT IMPLEMENTED
-	AnnotationMirrorRequestBody = "nginx.ingress.kubernetes.io/mirror-request-body" // NOT IMPLEMENTED
-	AnnotationMirrorHost        = "nginx.ingress.kubernetes.io/mirror-host"         // NOT IMPLEMENTED
+	AnnotationMirrorTarget      = "nginx.ingress.kubernetes.io/mirror-target"       // IMPLEMENTED: RequestMirror filter to a same-namespace Service
+	AnnotationMirrorRequestBody = "nginx.ingress.kubernetes.io/mirror-request-body" // IMPLEMENTED: "off" is not supported
+	AnnotationMirrorHost        = "nginx.ingress.kubernetes.io/mirror-host"         // IMPLEMENTED: Only "$http_host-shadow" is supported
 )
