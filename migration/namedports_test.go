@@ -21,6 +21,7 @@ import (
 	fakectrl "sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/aggregation"
+	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/conversion"
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/reporting"
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources"
 )
@@ -73,6 +74,7 @@ func TestMigrateNamedPortFiles(t *testing.T) {
 		t.Run(provider, func(t *testing.T) {
 			graph, report, err := MigrateFiles(t.Context(), Options{
 				ProviderName: provider, Aggregation: aggregation.Options{IngressClassName: ProviderNameNGINX},
+				Conversion: conversion.Options{Frontend: conversion.FrontendPublic},
 			}, filepath.Join("testdata", "named-ports.yaml"))
 			if err != nil {
 				t.Fatal(err)
@@ -166,7 +168,10 @@ func TestMigrateNamedPortFailures(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			input := namedPortInput(t)
 			tt.change(input)
-			graph, report, err := migrate(input, reporting.AGICResourcesSourceFiles, Options{ProviderName: ProviderNameNGINX})
+			graph, report, err := migrate(input, reporting.AGICResourcesSourceFiles, Options{
+				ProviderName: ProviderNameNGINX,
+				Conversion:   conversion.Options{Frontend: conversion.FrontendPublic},
+			})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -209,7 +214,7 @@ func TestMigrateNamedPortClusterForbidden(t *testing.T) {
 		return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: "services"}, "", errors.New("access denied"))
 	})
 	graph, report, err := MigrateCluster(t.Context(), client, fakectrl.NewClientBuilder().WithObjects(&ingress).Build(),
-		Options{ProviderName: ProviderNameNGINX})
+		Options{ProviderName: ProviderNameNGINX, Conversion: conversion.Options{Frontend: conversion.FrontendPublic}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -86,7 +86,11 @@ func (a Aggregator) AggregateFromCluster(
 
 		filter = a.ingressClassNameFilter(a.ingressClassName(&cfg))
 	} else {
-		filter = a.ingressClassNameFilter("nginx")
+		className := a.Options.IngressClassName
+		if className == "" {
+			className = "nginx"
+		}
+		filter = a.ingressClassNameFilter(className)
 	}
 
 	ingresses, err := a.collectIngressesFromCluster(ctx, ctrlClient, filter)
@@ -123,6 +127,7 @@ func (a Aggregator) AggregateFromCluster(
 		}
 	}
 	agicResources.WAFPolicyID = wafPolicyID
+	agicResources.UsePrivateIP = cfg.UsePrivateIP
 	a.logResult(agicResources)
 
 	return agicResources, nil

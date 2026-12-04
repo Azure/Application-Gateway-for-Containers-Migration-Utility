@@ -13,6 +13,7 @@ import (
 	agicmigration "github.com/Azure/Application-Gateway-for-Containers-Migration-Utility"
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/conversion"
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources"
+	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/resources/k8snames"
 )
 
 type MigrationReport struct {
@@ -27,6 +28,8 @@ type Metadata struct {
 	AGICResourcesSource `yaml:"agicResourcesSource"`
 	AGCBYOResourceID    string `yaml:"agcByoResourceID,omitempty"`
 	ManagedSubnetID     string `yaml:"managedSubnetID,omitempty"`
+	PrivateFrontend     bool   `yaml:"privateFrontend,omitempty"`
+	BYOFrontendName     string `yaml:"byoFrontendName,omitempty"`
 }
 
 type AGICResources struct {
@@ -78,6 +81,7 @@ func NewReport(
 	report := MigrationReport{
 		Metadata: NewMetadata(source, opts),
 	}
+	report.Metadata.PrivateFrontend = agcResources.Gateway.Spec.GatewayClassName == k8snames.ALBInternalGatewayClassName
 
 	// convert from the agic and agc resources into a structured report
 	for _, ingress := range agicResources.IngressContexts {
@@ -148,6 +152,8 @@ func NewMetadata(source AGICResourcesSource, opts conversion.Options) Metadata {
 		AGICResourcesSource: source,
 		AGCBYOResourceID:    opts.BYOResourceID,
 		ManagedSubnetID:     opts.ManagedSubnetID,
+		PrivateFrontend:     opts.Frontend == conversion.FrontendPrivate,
+		BYOFrontendName:     opts.BYOFrontendName,
 	}
 }
 

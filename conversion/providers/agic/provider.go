@@ -23,6 +23,7 @@ func NewProvider(input resources.AGICResources) Provider {
 func (p Provider) GetAnnotationHandlers() map[string]conversion.AnnotationHandler {
 	return map[string]conversion.AnnotationHandler{
 		AnnotationRequestTimeout:                p.handleRequestTimeout,
+		AnnotationUsePrivateIP:                  p.handleUsePrivateIP,
 		AnnotationCookieBasedAffinity:           p.handleCookieBasedAffinity,
 		AnnotationHealthProbeHostname:           p.handleHealthProbeHostname,
 		AnnotationHealthProbePath:               p.handleHealthProbePath,

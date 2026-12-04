@@ -2,6 +2,7 @@
 package conversion
 
 import (
+	"fmt"
 	"log/slog"
 	"sort"
 
@@ -24,7 +25,9 @@ type converter struct {
 
 type Options struct {
 	BYOResourceID    string
+	BYOFrontendName  string
 	ManagedSubnetID  string
+	Frontend         FrontendMode
 	GatewayNamespace string
 	GatewayWAFID     string
 	Provider         Provider
@@ -57,6 +60,11 @@ func Convert(input resources.AGICResources, opts Options) (resources.AGCResource
 		return sortedIngressNNs[i].Name < sortedIngressNNs[j].Name
 	})
 
+	gatewayClass, err := selectGatewayClass(input, opts, sortedIngressNNs)
+	if err != nil {
+		return resources.NewAGCResourceGraph(), err
+	}
+
 	gwNamespace := opts.GatewayNamespace
 	if gwNamespace == "" {
 		if len(sortedIngressNNs) > 0 {
@@ -79,15 +87,25 @@ func Convert(input resources.AGICResources, opts Options) (resources.AGCResource
 				Annotations: make(map[string]string),
 			},
 			Spec: gatewayapi_v1.GatewaySpec{
-				GatewayClassName: k8snames.ALBExternalGatewayClassName,
+				GatewayClassName: gatewayClass,
 				Listeners:        []gatewayapi_v1.Listener{},
 			},
 		},
 		HTTPSListeners: make(map[ListenerKey]HTTPSListener),
+		Frontend:       FrontendMode(opts.Frontend),
+	}
+	if gwContext.Frontend == FrontendPublic && input.UsePrivateIP {
+		converter.log.Warn("Ignoring AGIC USE_PRIVATE_IP because --frontend public is set")
 	}
 
 	if opts.BYOResourceID != "" {
 		gwContext.Gateway.Annotations[k8snames.ALBArmResourceIDAnnotation] = opts.BYOResourceID
+		if opts.BYOFrontendName != "" {
+			addressType := gatewayapi_v1.AddressType(k8snames.ALBFrontendAddressType)
+			gwContext.Gateway.Spec.Addresses = []gatewayapi_v1.GatewaySpecAddress{{
+				Type: &addressType, Value: opts.BYOFrontendName,
+			}}
+		}
 	} else if opts.ManagedSubnetID != "" {
 		// create the ALB object
 		alb := albcontrollerapi_v1.ApplicationLoadBalancer{
@@ -117,6 +135,10 @@ func Convert(input resources.AGICResources, opts Options) (resources.AGCResource
 
 	for _, ingressNN := range sortedIngressNNs {
 		converter.log.Debug("Processing Ingress", "ingress", ingressNN)
+		if gwContext.Frontend == FrontendPublic && input.UsePrivateIP {
+			input.IngressContexts[ingressNN].RegisterIssue(resources.NewIssue(resources.IssueFrontendOverridden,
+				fmt.Errorf("--frontend public overrides AGIC USE_PRIVATE_IP=true; the public frontend was selected")))
+		}
 		err := converter.handleIngress(&graph, gwContext, input.IngressContexts[ingressNN])
 		ingressCtx := input.IngressContexts[ingressNN]
 		ingressCtx.MigrationComplete(err)

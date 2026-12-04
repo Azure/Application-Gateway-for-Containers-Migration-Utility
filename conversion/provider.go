@@ -9,6 +9,10 @@ type Provider interface {
 	GetAnnotationHandlers() map[string]AnnotationHandler
 }
 
+type FrontendProvider interface {
+	UsesPrivateFrontend(*resources.IngressContext) (bool, error)
+}
+
 // AnnotationHandler processes a single ingress annotation and updates the Gateway API resource graph.
 // It receives the resource graph, gateway context, HTTP route context, ingress context, and annotation context.
 // Returns an error if the annotation value is invalid or conversion fails.

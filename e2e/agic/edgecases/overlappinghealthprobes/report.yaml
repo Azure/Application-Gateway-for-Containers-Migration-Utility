@@ -7,6 +7,10 @@ inputAGICResources:
   ingresses:
   - namespace: default
     name: health-probe-ingress-1
+    issues:
+    - description: Controller frontend exposure could not be determined; the public frontend was selected.
+      recommendation: Review the reported reason and set --frontend public|private explicitly. Separate runs reuse resource names; rename generated resources and update their references before applying both outputs.
+      message: AGIC files mode cannot determine the controller's USE_PRIVATE_IP setting; only use-private-ip annotations are available
     migratedResources:
       httpRoutes:
       - namespace: default
@@ -25,6 +29,10 @@ inputAGICResources:
       - annotation: appgw.ingress.kubernetes.io/health-probe-unhealthy-threshold=1
   - namespace: default
     name: health-probe-ingress-2
+    issues:
+    - description: Controller frontend exposure could not be determined; the public frontend was selected.
+      recommendation: Review the reported reason and set --frontend public|private explicitly. Separate runs reuse resource names; rename generated resources and update their references before applying both outputs.
+      message: AGIC files mode cannot determine the controller's USE_PRIVATE_IP setting; only use-private-ip annotations are available
     migratedResources:
       httpRoutes:
       - namespace: default
@@ -89,6 +97,10 @@ inputAGICResources:
             an unhealthy threshold defined from a different Ingress
   - namespace: default
     name: health-probe-ingress-3
+    issues:
+    - description: Controller frontend exposure could not be determined; the public frontend was selected.
+      recommendation: Review the reported reason and set --frontend public|private explicitly. Separate runs reuse resource names; rename generated resources and update their references before applying both outputs.
+      message: AGIC files mode cannot determine the controller's USE_PRIVATE_IP setting; only use-private-ip annotations are available
     migratedResources:
       httpRoutes:
       - namespace: default

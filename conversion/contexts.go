@@ -24,7 +24,9 @@ type GatewayContext struct {
 	HTTPListener     *gatewayapi_v1.Listener
 	HTTPSListeners   map[ListenerKey]HTTPSListener
 	HasHTTPSRedirect bool
-	issues           []resources.Issue
+	// Frontend is the requested --frontend mode; public and private override provider inference.
+	Frontend FrontendMode
+	issues   []resources.Issue
 }
 
 func NewGatewayContext(gateway *gatewayapi_v1.Gateway) *GatewayContext {

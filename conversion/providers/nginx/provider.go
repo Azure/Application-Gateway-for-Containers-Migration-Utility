@@ -14,13 +14,16 @@ import (
 type Provider struct {
 	log   *slog.Logger
 	input resources.AGICResources
+	// frontendLogged records classes whose frontend exposure decision was already logged.
+	frontendLogged map[string]bool
 }
 
 // NewProvider creates a new NGINX provider.
 func NewProvider(input resources.AGICResources) Provider {
 	return Provider{
-		log:   logging.New("nginx-converter"),
-		input: input,
+		log:            logging.New("nginx-converter"),
+		input:          input,
+		frontendLogged: map[string]bool{},
 	}
 }
 
