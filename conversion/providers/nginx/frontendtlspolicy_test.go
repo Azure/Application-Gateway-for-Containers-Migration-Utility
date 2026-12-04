@@ -13,6 +13,14 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/testutil"
 )
 
+const (
+	testHTTPS             = "https"
+	testGatewayName       = "gw-1"
+	testDefaultNamespace  = "default"
+	testHTTPSRedirectName = "https-redirect"
+	testRoutePolicyName   = "route-1-policy"
+)
+
 func setupFrontendTLSPolicyTestInputs(key, val string) (
 	Provider,
 	resources.AGCResourceGraph,
@@ -23,23 +31,23 @@ func setupFrontendTLSPolicyTestInputs(key, val string) (
 ) {
 	provider := NewProvider(resources.NewAGICResources(nil, nil))
 	graph := resources.NewAGCResourceGraph()
-	gw := testutil.MakeGateway("default", "gw-1")
+	gw := testutil.MakeGateway("default", testGatewayName)
 	// Add HTTPS listener
 	gw.Spec.Listeners = append(gw.Spec.Listeners, gatewayapi_v1.Listener{
-		Name:     "https",
+		Name:     testHTTPS,
 		Protocol: gatewayapi_v1.HTTPSProtocolType,
 		Port:     443,
 	})
 	gwCtx := conversion.NewGatewayContext(ptr.To(gw))
 	gwCtx.HTTPSListeners = map[conversion.ListenerKey]conversion.HTTPSListener{
-		{Hostname: "*", Port: 443}: {Listener: &gatewayapi_v1.Listener{Name: "https"}},
+		{Hostname: "*", Port: 443}: {Listener: &gatewayapi_v1.Listener{Name: testHTTPS}},
 	}
 
 	route := testutil.MakeHTTPRoute("default", "route-1", testutil.HTTPRouteOptions{})
 	route.Spec.ParentRefs = []gatewayapi_v1.ParentReference{
 		{
-			Name:        "gw-1",
-			SectionName: ptr.To(gatewayapi_v1.SectionName("https")),
+			Name:        testGatewayName,
+			SectionName: ptr.To(gatewayapi_v1.SectionName(testHTTPS)),
 		},
 	}
 	routeCtx := conversion.NewHTTPRouteContext(ptr.To(route))
@@ -249,7 +257,7 @@ func TestNGINXHandleSSLCiphersIdempotent(t *testing.T) {
 func TestNGINXFrontendTLSPolicyMultipleListeners(t *testing.T) {
 	provider := NewProvider(resources.NewAGICResources(nil, nil))
 	graph := resources.NewAGCResourceGraph()
-	gw := testutil.MakeGateway("default", "gw-1")
+	gw := testutil.MakeGateway("default", testGatewayName)
 	gw.Spec.Listeners = []gatewayapi_v1.Listener{
 		{Name: "https-1", Protocol: gatewayapi_v1.HTTPSProtocolType, Port: 443, Hostname: ptr.To(gatewayapi_v1.Hostname("example.com"))},
 		{Name: "https-2", Protocol: gatewayapi_v1.HTTPSProtocolType, Port: 443, Hostname: ptr.To(gatewayapi_v1.Hostname("other.com"))},
@@ -262,8 +270,8 @@ func TestNGINXFrontendTLSPolicyMultipleListeners(t *testing.T) {
 
 	route := testutil.MakeHTTPRoute("default", "route-1", testutil.HTTPRouteOptions{})
 	route.Spec.ParentRefs = []gatewayapi_v1.ParentReference{
-		{Name: "gw-1", SectionName: ptr.To(gatewayapi_v1.SectionName("https-1"))},
-		{Name: "gw-1", SectionName: ptr.To(gatewayapi_v1.SectionName("https-2"))},
+		{Name: testGatewayName, SectionName: ptr.To(gatewayapi_v1.SectionName("https-1"))},
+		{Name: testGatewayName, SectionName: ptr.To(gatewayapi_v1.SectionName("https-2"))},
 	}
 	routeCtx := conversion.NewHTTPRouteContext(ptr.To(route))
 	ingressCtx := resources.NewIngressContext(testutil.MakeIngress("default", "in-1", testutil.IngressOptions{}))

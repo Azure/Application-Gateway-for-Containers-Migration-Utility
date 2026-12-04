@@ -13,6 +13,8 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/testutil"
 )
 
+const testNamespace = "namespace"
+
 func TestNewIngressDeduplicatesHTTPRouteDestinations(t *testing.T) {
 	ingress := resources.NewIngressContext(testutil.MakeIngress("apps", "redirect", testutil.IngressOptions{}))
 	route := testutil.MakeHTTPRoute("apps", "redirect", testutil.HTTPRouteOptions{})
@@ -43,7 +45,7 @@ func TestNewIngress(t *testing.T) {
 			},
 		}
 	}
-	k8sIngress := testutil.MakeIngress("namespace", "ingress-1", testutil.IngressOptions{})
+	k8sIngress := testutil.MakeIngress(testNamespace, "ingress-1", testutil.IngressOptions{})
 	ingressCtx := resources.NewIngressContext(k8sIngress)
 	ingressCtx.Status = resources.MigrationStatusCompleted
 	ingressCtx.HTTPRoutes = []types.NamespacedName{
@@ -69,15 +71,15 @@ func TestNewIngress(t *testing.T) {
 	addAnnotation("http route", "http-route-1", k8snames.KindHTTPRoute, resources.MigrationStatusCompleted)
 	addAnnotation("warning", "", "", resources.MigrationStatusWarning, resources.NewIssue(resources.IssueFrontendTLSPolicyProfileCipherWarning, nil))
 
-	route1NN := types.NamespacedName{Name: "route-1", Namespace: "namespace"}
-	route2NN := types.NamespacedName{Name: "route-2", Namespace: "namespace"}
+	route1NN := types.NamespacedName{Name: "route-1", Namespace: testNamespace}
+	route2NN := types.NamespacedName{Name: "route-2", Namespace: testNamespace}
 	ingressCtx.HTTPRoutes = []types.NamespacedName{
 		route1NN,
 		route2NN,
 	}
 
 	reportIngress := newIngress(ingressCtx)
-	if reportIngress.Namespace != "namespace" {
+	if reportIngress.Namespace != testNamespace {
 		t.Errorf("expected Namespace to be 'namespace', got '%s'", reportIngress.Namespace)
 	}
 

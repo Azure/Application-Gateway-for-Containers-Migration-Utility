@@ -10,15 +10,22 @@ import (
 	gatewayapi_v1 "sigs.k8s.io/gateway-api/apis/v1"
 )
 
+const (
+	testFirstHost   = "host-1"
+	testSecondHost  = "host-2"
+	testThirdHost   = "host-3"
+	testFirstSecret = "secret-1"
+)
+
 func TestHandleHostnameExtension(t *testing.T) {
 	converter, graph, gwCtx, routeCtx, ingressCtx, annoCtx := setupAnnotationHandlerInputs("hostname-extension", "host-1, host-2, host-3, host-4")
 	ingressCtx.Ingress.Spec.TLS = []networking_v1.IngressTLS{
 		{
-			Hosts:      []string{"host-1", "host-2"},
-			SecretName: "secret-1",
+			Hosts:      []string{testFirstHost, testSecondHost},
+			SecretName: testFirstSecret,
 		},
 		{
-			Hosts:      []string{"host-3"},
+			Hosts:      []string{testThirdHost},
 			SecretName: "secret-2",
 		},
 	}
@@ -32,21 +39,21 @@ func TestHandleHostnameExtension(t *testing.T) {
 		secretNN types.NamespacedName
 	}{
 		{
-			hostname: "host-1",
+			hostname: testFirstHost,
 			secretNN: types.NamespacedName{
 				Namespace: ingressCtx.Ingress.Namespace,
-				Name:      "secret-1",
+				Name:      testFirstSecret,
 			},
 		},
 		{
-			hostname: "host-2",
+			hostname: testSecondHost,
 			secretNN: types.NamespacedName{
 				Namespace: ingressCtx.Ingress.Namespace,
-				Name:      "secret-1",
+				Name:      testFirstSecret,
 			},
 		},
 		{
-			hostname: "host-3",
+			hostname: testThirdHost,
 			secretNN: types.NamespacedName{
 				Namespace: ingressCtx.Ingress.Namespace,
 				Name:      "secret-2",
@@ -74,7 +81,7 @@ func TestHandleHostnameExtension(t *testing.T) {
 		}
 	}
 
-	extendedHostnames := []gatewayapi_v1.Hostname{"host-1", "host-2", "host-3", "host-4"}
+	extendedHostnames := []gatewayapi_v1.Hostname{testFirstHost, testSecondHost, testThirdHost, "host-4"}
 	if !sets.New(routeCtx.Spec.Hostnames...).HasAll(extendedHostnames...) {
 		t.Fatalf("route hostnames: %v missing all expected hostnames: %v", routeCtx.Spec.Hostnames, extendedHostnames)
 	}

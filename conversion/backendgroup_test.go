@@ -11,6 +11,16 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/testutil"
 )
 
+const (
+	testDefaultNamespace = "default"
+	testFirstService     = "service-1"
+	testSecondService    = "service-2"
+	testFirstHost        = "host-1"
+	testFirstSecret      = "secret-1"
+	testFirstDomain      = "example-1.com"
+	testSecondDomain     = "example-2.com"
+)
+
 func TestNewBackendGroup(t *testing.T) {
 	agicResources := resources.NewAGICResources(nil, nil)
 	svc := core_v1.Service{
@@ -28,10 +38,10 @@ func TestNewBackendGroup(t *testing.T) {
 		},
 	}
 	agicResources.Services = map[types.NamespacedName]*resources.ServiceContext{
-		{Namespace: "default", Name: "service-1"}: {
+		{Namespace: testDefaultNamespace, Name: testFirstService}: {
 			Service: svc,
 		},
-		{Namespace: "default", Name: "service-2"}: {
+		{Namespace: testDefaultNamespace, Name: testSecondService}: {
 			Service: svc,
 		},
 	}
@@ -39,7 +49,7 @@ func TestNewBackendGroup(t *testing.T) {
 	t.Run("A group with a single backend", func(t *testing.T) {
 		// conv := newConverter(agicResources, nil)
 		routeCtx := &HTTPRouteContext{
-			HTTPRoute: ptr.To(testutil.MakeHTTPRoute("default", "ingress-1", testutil.HTTPRouteOptions{})),
+			HTTPRoute: ptr.To(testutil.MakeHTTPRoute(testDefaultNamespace, "ingress-1", testutil.HTTPRouteOptions{})),
 		}
 		group := NewBackendGroup(routeCtx)
 
@@ -47,7 +57,7 @@ func TestNewBackendGroup(t *testing.T) {
 			t.Fatalf("expected 1 service in backend group, got %d", len(group.services))
 		}
 
-		expectedNN := types.NamespacedName{Namespace: "default", Name: "service-1"}
+		expectedNN := types.NamespacedName{Namespace: testDefaultNamespace, Name: testFirstService}
 		svcDetails, ok := group.services[expectedNN]
 
 		if !ok {
@@ -63,13 +73,13 @@ func TestNewBackendGroup(t *testing.T) {
 		// conv := newConverter(agicResources)
 		// Just a note: I don't think we'll ever have a HTTPRoute with a backend in a different namespace,
 		httpRouteContext := &HTTPRouteContext{
-			HTTPRoute: ptr.To(testutil.MakeHTTPRoute("default", "ingress-1", testutil.HTTPRouteOptions{
+			HTTPRoute: ptr.To(testutil.MakeHTTPRoute(testDefaultNamespace, "ingress-1", testutil.HTTPRouteOptions{
 				Paths: []testutil.HTTPRoutePathOption{
 					{
 						Path: "/path-1",
 						Backends: []testutil.HTTPRoutePathBackendOption{
 							{
-								BackendName: "service-1",
+								BackendName: testFirstService,
 							},
 						},
 					},
@@ -77,7 +87,7 @@ func TestNewBackendGroup(t *testing.T) {
 						Path: "/path-2",
 						Backends: []testutil.HTTPRoutePathBackendOption{
 							{
-								BackendName:      "service-2",
+								BackendName:      testSecondService,
 								BackendNamespace: "service-2-ns",
 								BackendPort:      8080,
 							},
@@ -97,7 +107,7 @@ func TestNewBackendGroup(t *testing.T) {
 			t.Fatalf("expected 3 services in backend group, got %d", len(group.services))
 		}
 
-		expectedNN1 := types.NamespacedName{Namespace: "default", Name: "service-1"}
+		expectedNN1 := types.NamespacedName{Namespace: testDefaultNamespace, Name: testFirstService}
 		svcDetails1, ok := group.services[expectedNN1]
 
 		if !ok {
@@ -108,7 +118,7 @@ func TestNewBackendGroup(t *testing.T) {
 			t.Fatalf("expected port 80 for service %v, got %v", expectedNN1, svcDetails1.Port)
 		}
 
-		expectedNN2 := types.NamespacedName{Namespace: "service-2-ns", Name: "service-2"}
+		expectedNN2 := types.NamespacedName{Namespace: "service-2-ns", Name: testSecondService}
 		svcDetails2, ok := group.services[expectedNN2]
 
 		if !ok {

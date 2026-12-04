@@ -9,12 +9,12 @@ import (
 )
 
 func TestNewIngressContext(t *testing.T) {
-	ingress := testutil.MakeIngress("default", "test-ingress", testutil.IngressOptions{}, "test", "value")
+	ingress := testutil.MakeIngress("default", "test-ingress", testutil.IngressOptions{}, testName, "value")
 	ingress.Annotations[IngressClassAnnotation] = "this should be ignored"
 	got := NewIngressContext(ingress)
 
 	expectAnnotations := map[string]*IngressAnnotationContext{
-		"test": NewIngressAnnotationContext("test", "value"),
+		testName: NewIngressAnnotationContext(testName, "value"),
 	}
 
 	if !reflect.DeepEqual(got.Annotations, expectAnnotations) {
@@ -31,7 +31,7 @@ func TestNewIngressContext(t *testing.T) {
 }
 
 func TestIngressContext_MigrationComplete(t *testing.T) {
-	ingress := testutil.MakeIngress("", "test-ingress", testutil.IngressOptions{}, "test", "value")
+	ingress := testutil.MakeIngress("", "test-ingress", testutil.IngressOptions{}, testName, "value")
 	ic := NewIngressContext(ingress)
 
 	t.Run("No errors", func(t *testing.T) {

@@ -14,6 +14,11 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/testutil"
 )
 
+const (
+	testRouteName = "route-1"
+	testName      = "test"
+)
+
 func TestNewAGCResourceGraph(t *testing.T) {
 	instance := NewAGCResourceGraph()
 
@@ -35,8 +40,8 @@ func TestNewAGCResourceGraph(t *testing.T) {
 
 func TestGetOrCreateRoutePolicy(t *testing.T) {
 	graph := NewAGCResourceGraph()
-	ingress := testutil.MakeIngress("default", "test", testutil.IngressOptions{})
-	routeNN := types.NamespacedName{Name: "route-1", Namespace: ingress.Namespace}
+	ingress := testutil.MakeIngress("default", testName, testutil.IngressOptions{})
+	routeNN := types.NamespacedName{Name: testRouteName, Namespace: ingress.Namespace}
 
 	var policy *albcontrollerapi_v1.RoutePolicy
 
@@ -64,8 +69,8 @@ func TestGetOrCreateRoutePolicy(t *testing.T) {
 
 func TestGetOrCreateHealthCheckPolicy(t *testing.T) {
 	graph := NewAGCResourceGraph()
-	ingress := testutil.MakeIngress("default", "test", testutil.IngressOptions{})
-	routeNN := types.NamespacedName{Name: "route-1", Namespace: ingress.Namespace}
+	ingress := testutil.MakeIngress("default", testName, testutil.IngressOptions{})
+	routeNN := types.NamespacedName{Name: testRouteName, Namespace: ingress.Namespace}
 
 	var policy *albcontrollerapi_v1.HealthCheckPolicy
 
@@ -89,9 +94,9 @@ func TestGetOrCreateHealthCheckPolicy(t *testing.T) {
 
 func TestGetOrCreateWAFPolicy(t *testing.T) {
 	graph := NewAGCResourceGraph()
-	ingress := testutil.MakeIngress("default", "test", testutil.IngressOptions{})
+	ingress := testutil.MakeIngress("default", testName, testutil.IngressOptions{})
 	ingress.Annotations["appgw.ingress.kubernetes.io/waf-policy-for-path"] = "waf-policy-1"
-	routeNN := types.NamespacedName{Name: "route-1", Namespace: ingress.Namespace}
+	routeNN := types.NamespacedName{Name: testRouteName, Namespace: ingress.Namespace}
 
 	var policy *albcontrollerapi_v1.WebApplicationFirewallPolicy
 
@@ -139,8 +144,8 @@ func TestGetOrCreateWAFPolicyForGateway(t *testing.T) {
 
 func TestGetOrCreateBackendTLSPolicy(t *testing.T) {
 	graph := NewAGCResourceGraph()
-	ingress := testutil.MakeIngress("default", "test", testutil.IngressOptions{})
-	routeNN := types.NamespacedName{Name: "route-1", Namespace: ingress.Namespace}
+	ingress := testutil.MakeIngress("default", testName, testutil.IngressOptions{})
+	routeNN := types.NamespacedName{Name: testRouteName, Namespace: ingress.Namespace}
 
 	var policy *albcontrollerapi_v1.BackendTLSPolicy
 
@@ -153,10 +158,10 @@ func TestGetOrCreateBackendTLSPolicy(t *testing.T) {
 
 	t.Run("policy exists", func(t *testing.T) {
 		// edit the WAF policy, then get it again
-		policy.Spec.Default.Sni = "test"
+		policy.Spec.Default.Sni = testName
 		policy = graph.GetOrCreateBackendTLSPolicy(routeNN)
 
-		if policy.Spec.Default.Sni != "test" {
+		if policy.Spec.Default.Sni != testName {
 			t.Fatal("Retrieved BackendTLSPolicy did not have updated SNI setting")
 		}
 	})
@@ -184,7 +189,7 @@ func TestGetOrCreateReferenceGrantForGWSecret(t *testing.T) {
 
 func TestGetorCreateFrontendTLSPolicy(t *testing.T) {
 	graph := NewAGCResourceGraph()
-	ingress := testutil.MakeIngress("default", "test", testutil.IngressOptions{})
+	ingress := testutil.MakeIngress("default", testName, testutil.IngressOptions{})
 	gwNN := types.NamespacedName{Name: "gw-1", Namespace: ingress.Namespace}
 	listenerName := gatewayapi_v1.SectionName("listener-1")
 

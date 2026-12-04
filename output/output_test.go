@@ -17,6 +17,8 @@ import (
 	"github.com/Azure/Application-Gateway-for-Containers-Migration-Utility/testutil"
 )
 
+const testDefaultNamespace = "default"
+
 func TestHandle(t *testing.T) {
 	buffer := &memWriter{}
 	bufferWriterOpts := Options{
@@ -25,34 +27,34 @@ func TestHandle(t *testing.T) {
 
 	t.Run("1 of each resource type", func(t *testing.T) {
 		result := resources.AGCResourceGraph{
-			Gateway: ptr.To(testutil.MakeGateway("default", "gw-1")),
+			Gateway: ptr.To(testutil.MakeGateway(testDefaultNamespace, "gw-1")),
 			HTTPRoutes: map[types.NamespacedName]*gatewayapi_v1.HTTPRoute{
-				{Name: "route-1", Namespace: "default"}: ptr.To(testutil.MakeHTTPRoute("default", "route-1", testutil.HTTPRouteOptions{})),
+				{Name: "route-1", Namespace: testDefaultNamespace}: ptr.To(testutil.MakeHTTPRoute(testDefaultNamespace, "route-1", testutil.HTTPRouteOptions{})),
 			},
 			ReferenceGrants: map[types.NamespacedName]*gatewayapi_v1beta1.ReferenceGrant{
-				{Name: "rg-1", Namespace: "default"}: ptr.To(testutil.MakeReferenceGrant("default", "rg-1")),
+				{Name: "rg-1", Namespace: testDefaultNamespace}: ptr.To(testutil.MakeReferenceGrant(testDefaultNamespace, "rg-1")),
 			},
 			HealthCheckPolicies: map[types.NamespacedName]*albcontrollerapi_v1.HealthCheckPolicy{
-				{Name: "hcp-1", Namespace: "default"}: ptr.To(
+				{Name: "hcp-1", Namespace: testDefaultNamespace}: ptr.To(
 					testutil.MakeHealthCheckPolicy(
-						"default", "hcp-1", "default", "has-health-probe-interval",
+						testDefaultNamespace, "hcp-1", testDefaultNamespace, "has-health-probe-interval",
 						testutil.HealthCheckPolicyOptions{
 							Interval: ptr.To(30 * time.Second),
 						},
 					)),
 			},
 			RoutePolicies: map[types.NamespacedName]*albcontrollerapi_v1.RoutePolicy{
-				{Name: "rp-1", Namespace: "default"}: ptr.To(testutil.MakeRoutePolicy("default", "rp-1", "default", "route-1", testutil.RoutePolicyOptions{
+				{Name: "rp-1", Namespace: testDefaultNamespace}: ptr.To(testutil.MakeRoutePolicy(testDefaultNamespace, "rp-1", testDefaultNamespace, "route-1", testutil.RoutePolicyOptions{
 					Timeout: ptr.To(time.Second),
 				})),
 			},
 			FrontendTLSPolicies: map[types.NamespacedName]*albcontrollerapi_v1.FrontendTLSPolicy{
-				{Name: "ftp-1", Namespace: "default"}: ptr.To(testutil.MakeFrontendTLSPolicy("default", "ftp-1")),
+				{Name: "ftp-1", Namespace: testDefaultNamespace}: ptr.To(testutil.MakeFrontendTLSPolicy(testDefaultNamespace, "ftp-1")),
 			},
 			BackendTLSPolicies: map[types.NamespacedName]*albcontrollerapi_v1.BackendTLSPolicy{
-				{Name: "btp-1", Namespace: "default"}: ptr.To(testutil.MakeBackendTLSPolicy("default", "btp-1", "default", "svc-1", 443)),
+				{Name: "btp-1", Namespace: testDefaultNamespace}: ptr.To(testutil.MakeBackendTLSPolicy(testDefaultNamespace, "btp-1", testDefaultNamespace, "svc-1", 443)),
 			},
-			ApplicationLoadBalancer: ptr.To(testutil.MakeALB("default", "alb-1", "subnet-1")),
+			ApplicationLoadBalancer: ptr.To(testutil.MakeALB(testDefaultNamespace, "alb-1", "subnet-1")),
 		}
 
 		if err := Write(bufferWriterOpts, reporting.MigrationReport{}, result); err != nil {
@@ -140,7 +142,7 @@ func TestMarshalYAML(t *testing.T) {
 		{
 			name: "RoutePolicy with nil sectionNames",
 			inputFactory: func() any {
-				return ptr.To(testutil.MakeRoutePolicy("default", "name", "default", "route-1", testutil.RoutePolicyOptions{}))
+				return ptr.To(testutil.MakeRoutePolicy(testDefaultNamespace, "name", testDefaultNamespace, "route-1", testutil.RoutePolicyOptions{}))
 			},
 			expectSubStrings:           []string{"kind: RoutePolicy"},
 			expectSubStringsNotPresent: []string{"sectionNames", "creationTimestamp", "status"},
@@ -163,7 +165,7 @@ func TestMarshalYAML(t *testing.T) {
 						},
 					},
 				}
-				return ptr.To(testutil.MakeHealthCheckPolicy("default", "health-1", "default", "svc-1", opts))
+				return ptr.To(testutil.MakeHealthCheckPolicy(testDefaultNamespace, "health-1", testDefaultNamespace, "svc-1", opts))
 			},
 			expectSubStrings:         []string{"\\s+- start: 1\\s+end: 2"},
 			expectSubStringsAreRegex: true,

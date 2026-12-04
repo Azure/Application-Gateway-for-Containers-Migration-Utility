@@ -157,7 +157,7 @@ func (tc *testCase) Run(t *testing.T) {
 }
 
 func TestConvert(t *testing.T) {
-	ingressWithTimeout := testutil.MakeIngress("default", "has-timeout", testutil.IngressOptions{}, "appgw.ingress.kubernetes.io/request-timeout", "123")
+	ingressWithTimeout := testutil.MakeIngress(testDefaultNamespace, "has-timeout", testutil.IngressOptions{}, "appgw.ingress.kubernetes.io/request-timeout", "123")
 
 	ingressWithTwoHostsAndTimeout := ingressWithTimeout
 	ingressWithTwoHostsAndTimeout.Spec.Rules = append(ingressWithTwoHostsAndTimeout.Spec.Rules, network_v1.IngressRule{
@@ -184,12 +184,12 @@ func TestConvert(t *testing.T) {
 		{
 			name: "1 Ingress no annotations",
 			testCaseInput: testCaseInput{
-				ingresses: []network_v1.Ingress{testutil.MakeIngress("default", "no-rp", testutil.IngressOptions{})},
+				ingresses: []network_v1.Ingress{testutil.MakeIngress(testDefaultNamespace, "no-rp", testutil.IngressOptions{})},
 			},
 			testCaseOutput: testCaseOutput{
-				httpRoute: []gatewayapi_v1.HTTPRoute{testutil.MakeHTTPRoute("default", "no-rp-all-hosts", testutil.HTTPRouteOptions{})},
+				httpRoute: []gatewayapi_v1.HTTPRoute{testutil.MakeHTTPRoute(testDefaultNamespace, "no-rp-all-hosts", testutil.HTTPRouteOptions{})},
 				ingressMigrationStatus: map[types.NamespacedName]resources.MigrationStatus{
-					{Namespace: "default", Name: "no-rp"}: resources.MigrationStatusCompleted,
+					{Namespace: testDefaultNamespace, Name: "no-rp"}: resources.MigrationStatusCompleted,
 				},
 			},
 		},

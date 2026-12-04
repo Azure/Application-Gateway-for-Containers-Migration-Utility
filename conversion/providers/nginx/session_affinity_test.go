@@ -24,7 +24,7 @@ func TestNGINXHandleAffinity(t *testing.T) {
 	}
 
 	// Check that a RoutePolicy was created
-	policyNN := types.NamespacedName{Name: "route-1-policy", Namespace: "default"}
+	policyNN := types.NamespacedName{Name: testRoutePolicyName, Namespace: testDefaultNamespace}
 	policy, exists := graph.RoutePolicies[policyNN]
 
 	if !exists {
@@ -352,7 +352,7 @@ func TestNGINXHandleSessionCookieExpires(t *testing.T) {
 			t.Errorf("handleSessionCookieExpires returned error: %v", err)
 		}
 
-		policyNN := types.NamespacedName{Name: "route-1-policy", Namespace: "default"}
+		policyNN := types.NamespacedName{Name: testRoutePolicyName, Namespace: testDefaultNamespace}
 		policy, exists := graph.RoutePolicies[policyNN]
 
 		if !exists {
@@ -392,7 +392,7 @@ func TestNGINXHandleSessionCookieMaxAge(t *testing.T) {
 		t.Errorf("handleSessionCookieMaxAge returned error: %v", err)
 	}
 
-	policyNN := types.NamespacedName{Name: "route-1-policy", Namespace: "default"}
+	policyNN := types.NamespacedName{Name: testRoutePolicyName, Namespace: testDefaultNamespace}
 	policy, exists := graph.RoutePolicies[policyNN]
 
 	if !exists {
@@ -458,14 +458,14 @@ func setupFrontendTLSTestInputs(key, val string) (
 
 	// Add HTTPS listener to gateway context
 	gwCtx.HTTPSListeners = map[conversion.ListenerKey]conversion.HTTPSListener{
-		{Hostname: "*", Port: 443}: {Listener: &gatewayapi_v1.Listener{Name: "https"}},
+		{Hostname: "*", Port: 443}: {Listener: &gatewayapi_v1.Listener{Name: testHTTPS}},
 	}
 
 	// Update route to reference HTTPS listener
 	routeCtx.HTTPRoute.Spec.ParentRefs = []gatewayapi_v1.ParentReference{
 		{
 			Name:        gatewayapi_v1.ObjectName(gwCtx.Gateway.Name),
-			SectionName: ptr.To(gatewayapi_v1.SectionName("https")),
+			SectionName: ptr.To(gatewayapi_v1.SectionName(testHTTPS)),
 		},
 	}
 

@@ -12,7 +12,7 @@ import (
 )
 
 func TestNewHTTPRouteContext(t *testing.T) {
-	route := ptr.To(testutil.MakeHTTPRoute("default", "route-1", testutil.HTTPRouteOptions{}))
+	route := ptr.To(testutil.MakeHTTPRoute(testDefaultNamespace, "route-1", testutil.HTTPRouteOptions{}))
 	route.Spec.ParentRefs = []gatewayapi_v1.ParentReference{
 		{
 			Name:        "referenced",
@@ -35,11 +35,11 @@ func TestNewHTTPRouteContext(t *testing.T) {
 }
 
 func TestHTTPRouteContextEnsureHTTPSListener(t *testing.T) {
-	route := testutil.MakeHTTPRoute("default", "route-1", testutil.HTTPRouteOptions{})
+	route := testutil.MakeHTTPRoute(testDefaultNamespace, "route-1", testutil.HTTPRouteOptions{})
 	routeContext := NewHTTPRouteContext(&route)
 	graph, gwContext, _ := ingressTestSetup()
 
-	routeContext.EnsureHTTPSListener(&graph, *gwContext, "host-1", "secret-1", "secret-1-ns")
+	routeContext.EnsureHTTPSListener(&graph, *gwContext, testFirstHost, testFirstSecret, "secret-1-ns")
 
 	t.Run("a parent ref is correctly added", func(t *testing.T) {
 		if len(route.Spec.ParentRefs) == 0 {
@@ -51,7 +51,7 @@ func TestHTTPRouteContextEnsureHTTPSListener(t *testing.T) {
 
 		for _, listener := range gwContext.HTTPSListeners {
 			if listener.Name == *ref.SectionName {
-				if listener.Hostname == nil || *listener.Hostname != "host-1" {
+				if listener.Hostname == nil || *listener.Hostname != testFirstHost {
 					t.Fatalf("expected gateway listener to have hostname host-1, got: %v", listener.Hostname)
 				}
 
@@ -68,7 +68,7 @@ func TestHTTPRouteContextEnsureHTTPSListener(t *testing.T) {
 
 	t.Run("re-adding the same listener doesn't add a duplicate ref", func(t *testing.T) {
 		listenerCount := len(routeContext.Spec.ParentRefs)
-		routeContext.EnsureHTTPSListener(&graph, *gwContext, "host-1", "secret-1", "secret-1-ns")
+		routeContext.EnsureHTTPSListener(&graph, *gwContext, testFirstHost, testFirstSecret, "secret-1-ns")
 		updatedListenerCount := len(gwContext.Spec.Listeners)
 
 		if listenerCount != updatedListenerCount {
@@ -80,16 +80,16 @@ func TestHTTPRouteContextEnsureHTTPSListener(t *testing.T) {
 func TestGatewayContextEnsureHTTPSListener(t *testing.T) {
 	graph, gwContext, _ := ingressTestSetup()
 
-	gwContext.EnsureHTTPSListener(&graph, "host-1", types.NamespacedName{Name: "secret-1", Namespace: "secret-1-ns"})
+	gwContext.EnsureHTTPSListener(&graph, testFirstHost, types.NamespacedName{Name: testFirstSecret, Namespace: "secret-1-ns"})
 
-	key := ListenerKey{Hostname: "host-1", Port: 443}
+	key := ListenerKey{Hostname: testFirstHost, Port: 443}
 	listener, ok := gwContext.HTTPSListeners[key]
 
 	if !ok {
 		t.Fatalf("could not find listener for key %+v", key)
 	}
 
-	if listener.Hostname == nil || *listener.Hostname != "host-1" {
+	if listener.Hostname == nil || *listener.Hostname != testFirstHost {
 		t.Fatal("expected gw to get listener for hostname: host-1")
 	}
 
@@ -102,7 +102,7 @@ func TestGatewayContextEnsureHTTPSListener(t *testing.T) {
 	}
 
 	certRef := listener.TLS.CertificateRefs[0]
-	if certRef.Name != "secret-1" {
+	if certRef.Name != testFirstSecret {
 		t.Fatalf("expected listener certificate ref to have name \"secret-1\", got: %v", certRef.Namespace)
 	}
 
