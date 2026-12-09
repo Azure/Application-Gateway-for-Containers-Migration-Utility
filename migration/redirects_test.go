@@ -101,20 +101,20 @@ func TestRedirectWithBackendProtocolAndRewrites(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if len(graph.HTTPRoutes) != 1 || len(graph.BackendTLSPolicies) != 1 {
-					t.Fatalf("iteration %d: order-dependent resources: %+v", iteration, graph)
+				if len(graph.HTTPRoutes) != 1 || len(graph.BackendTLSPolicies) != 0 {
+					t.Fatalf("iteration %d: redirect-only Ingress must not create backend policies: %+v", iteration, graph)
 				}
 				for _, route := range graph.HTTPRoutes {
 					assertRedirectRulesWithAppRoot(t, route.Spec.Rules, appRoot, wantCode)
 				}
 				reportIngress := report.AGICResources.Ingresses[0]
 				if len(reportIngress.Annotations.Failed) != 0 || len(reportIngress.Annotations.Unsupported) != 0 ||
-					len(reportIngress.Annotations.Warnings) != 3 {
+					len(reportIngress.Annotations.Warnings) != 4 {
 					t.Fatalf("iteration %d: expected only redirect and ignored-setting warnings: %+v", iteration, reportIngress)
 				}
 				for _, ctx := range input.IngressContexts {
-					if ctx.Annotations[nginx.AnnotationBackendProtocol].Status() != resources.MigrationStatusCompleted {
-						t.Fatalf("backend protocol must complete independently of handler order: %+v", ctx)
+					if ctx.Annotations[nginx.AnnotationBackendProtocol].Status() != resources.MigrationStatusWarning {
+						t.Fatalf("backend protocol must be ignored independently of handler order: %+v", ctx)
 					}
 				}
 			}

@@ -11,7 +11,8 @@ func init() {
 		Code:           IssueNGINXAnnotationIgnoredByRedirect,
 		Level:          IssueLevelWarning,
 		Description:    "The annotation has no effect because the NGINX location returns a URL redirect instead of forwarding to the backend.",
-		Recommendation: "The URL redirect takes precedence; no URLRewrite filter is generated for rewrite-target or upstream-vhost.",
+		Recommendation: "The URL redirect takes precedence; no URLRewrite filter is generated for rewrite-target or upstream-vhost, " +
+			"and no BackendTLSPolicy is generated for backend-protocol. rewrite-target still migrates path matches as regular expressions.",
 	}
 	IssueLibrary[IssueNGINXRedirectQueryPreserved] = IssueLibraryEntry{
 		Code:           IssueNGINXRedirectQueryPreserved,

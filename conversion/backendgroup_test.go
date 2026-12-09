@@ -28,8 +28,8 @@ func TestBackendGroupApplyEmpty(t *testing.T) {
 			t.Fatal("an empty backend group must not invoke the callback")
 			return nil
 		})
-		if err != nil {
-			t.Fatalf("applying to an empty backend group must be a no-op: %v", err)
+		if err == nil {
+			t.Fatal("applying to an empty backend group must report that no policy was produced")
 		}
 	}
 }

@@ -130,7 +130,7 @@ AGC redirects support **301, 302, 303, 307 and 308**. NGINX redirect URL/code pa
 
 Redirect-only rules contain no backend references. Temporal redirect URLs must use `http` or `https`; permanent redirect URLs can also be relative paths. URLs with variables, user information, explicit query strings or fragments, IP address hosts, and invalid ports are reported unsupported rather than silently changing the destination.
 
-URL redirects take precedence over `rewrite-target` and `upstream-vhost`; these settings produce a dedicated warning and no URLRewrite filter. An `app-root` redirect remains a separate exact `/` rule, while the URL redirect applies to the other rules.
+URL redirects take precedence over `rewrite-target`, `upstream-vhost`, and `backend-protocol`; these settings produce a dedicated warning and no URLRewrite filter or BackendTLSPolicy. Because `rewrite-target` makes NGINX match paths as regular expressions, the redirect rules use RegularExpression path matches. An `app-root` redirect remains a separate exact `/` rule, while the URL redirect applies to the other rules.
 
 `from-to-www-redirect` generates a separate HTTPRoute for the alias host (`www.example.com` for `example.com`, and the reverse) that redirects to the Ingress host with **308**, preserving scheme, path and query. The alias route uses the same listener type as the Ingress host; with TLS, an HTTPS listener for the alias reuses the host's certificate, which must also cover the alias. No alias route is generated when an Ingress already defines the alias host or the host is a wildcard.
 

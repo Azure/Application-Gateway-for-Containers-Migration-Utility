@@ -221,8 +221,12 @@ func TestNGINXRedirectIgnoresRewritesOrderIndependent(t *testing.T) {
 						t.Fatalf("%s redirect-first=%t: redirect must take precedence over %s: %+v", targetKey, redirectFirst, ignoredKey, rule)
 					}
 					path := rule.Matches[0].Path
-					if *path.Type != *originalMatch.Type || *path.Value != *originalMatch.Value {
-						t.Fatalf("ignored rewrite changed route matching: %+v", path)
+					wantType := *originalMatch.Type
+					if ignoredKey == AnnotationRewriteTarget {
+						wantType = gatewayapi.PathMatchRegularExpression
+					}
+					if *path.Type != wantType || *path.Value != *originalMatch.Value {
+						t.Fatalf("ignored %s changed route matching: %+v", ignoredKey, path)
 					}
 				}
 				ignored := ingress.Annotations[ignoredKey]
@@ -317,11 +321,9 @@ func TestNGINXRedirectBackendProtocolOrderIndependent(t *testing.T) {
 				}
 			}
 			annotation := ingress.Annotations[AnnotationBackendProtocol]
-			if len(graph.BackendTLSPolicies) != 1 || hasIssue(annotation, resources.IssueCreatingBackendTLSPolicy) {
-				t.Fatalf("backend TLS processing must be independent of redirect handler order: %+v", annotation)
-			}
-			if protocol == testRedirectBackendProtocolTLS && annotation.Status() != resources.MigrationStatusCompleted {
-				t.Fatalf("HTTPS backend must complete: %+v", annotation)
+			if len(graph.BackendTLSPolicies) != 0 || annotation.Status() != resources.MigrationStatusWarning ||
+				!hasIssue(annotation, resources.IssueNGINXAnnotationIgnoredByRedirect) {
+				t.Fatalf("redirect-only Ingress must not create a Service-scoped backend TLS policy: %+v", annotation)
 			}
 			if len(route.Spec.Rules[0].BackendRefs) == 0 {
 				t.Fatal("backend removal must be deferred until all annotation handlers have run")

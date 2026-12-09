@@ -30,6 +30,8 @@ func (p Provider) handleRewriteTarget(
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
 	if ignoreAnnotationForURLRedirect(ingress, annotationCtx) {
+		// rewrite-target still makes NGINX match the locations as regular expressions.
+		useRegexPathMatches(routeCtx.HTTPRoute, ingress)
 		return nil
 	}
 
@@ -188,8 +190,15 @@ func (p Provider) handleUseRegex(
 		return nil
 	}
 
-	// Convert existing path matches to regex type
-	route := routeCtx.HTTPRoute
+	useRegexPathMatches(routeCtx.HTTPRoute, ingress)
+
+	annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueNGINXUseRegexLimitedSupport, nil))
+	annotationCtx.SetStatus(resources.MigrationStatusWarning)
+
+	return nil
+}
+
+func useRegexPathMatches(route *gatewayapi_v1.HTTPRoute, ingress *resources.IngressContext) {
 	regexType := gatewayapi_v1.PathMatchRegularExpression
 	appRoot := ""
 	if ingress != nil && ingress.Annotations[AnnotationAppRoot] != nil {
@@ -204,17 +213,12 @@ func (p Provider) handleUseRegex(
 		}) {
 			continue
 		}
-		for j := range route.Spec.Rules[i].Matches {
-			if route.Spec.Rules[i].Matches[j].Path != nil {
-				route.Spec.Rules[i].Matches[j].Path.Type = &regexType
+		for j := range rule.Matches {
+			if rule.Matches[j].Path != nil {
+				rule.Matches[j].Path.Type = &regexType
 			}
 		}
 	}
-
-	annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueNGINXUseRegexLimitedSupport, nil))
-	annotationCtx.SetStatus(resources.MigrationStatusWarning)
-
-	return nil
 }
 
 func (p Provider) handleAppRoot(
