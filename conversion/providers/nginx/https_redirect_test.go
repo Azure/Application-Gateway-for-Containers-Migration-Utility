@@ -123,6 +123,9 @@ func TestNGINXHandleSSLRedirectCreatesCorrectHTTPRoute(t *testing.T) {
 	if *filter.RequestRedirect.Scheme != testHTTPS {
 		t.Errorf("expected scheme 'https', got '%s'", *filter.RequestRedirect.Scheme)
 	}
+	if filter.RequestRedirect.StatusCode == nil || *filter.RequestRedirect.StatusCode != 308 {
+		t.Fatal("expected NGINX default HTTPS redirect status 308")
+	}
 }
 
 func TestNGINXHandleForceSSLRedirect(t *testing.T) {

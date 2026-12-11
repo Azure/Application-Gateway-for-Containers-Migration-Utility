@@ -1,6 +1,7 @@
 package nginx
 
 import (
+	"net/http"
 	"regexp"
 	"slices"
 	"strconv"
@@ -25,9 +26,15 @@ func (p Provider) handleRewriteTarget(
 	_ resources.AGCResourceGraph,
 	_ *conversion.GatewayContext,
 	routeCtx *conversion.HTTPRouteContext,
-	_ *resources.IngressContext,
+	ingress *resources.IngressContext,
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
+	if ignoreAnnotationForURLRedirect(ingress, annotationCtx) {
+		// rewrite-target still makes NGINX match the locations as regular expressions.
+		useRegexPathMatches(routeCtx.HTTPRoute, ingress)
+		return nil
+	}
+
 	rewriteTarget := annotationCtx.Value
 	route := routeCtx.HTTPRoute
 
@@ -167,7 +174,7 @@ func (p Provider) handleUseRegex(
 	_ resources.AGCResourceGraph,
 	_ *conversion.GatewayContext,
 	routeCtx *conversion.HTTPRouteContext,
-	_ *resources.IngressContext,
+	ingress *resources.IngressContext,
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
 	// When use-regex is true, paths should be treated as regex patterns
@@ -183,30 +190,35 @@ func (p Provider) handleUseRegex(
 		return nil
 	}
 
-	// Convert existing path matches to regex type
-	route := routeCtx.HTTPRoute
-	regexType := gatewayapi_v1.PathMatchRegularExpression
-
-	for i := range route.Spec.Rules {
-		rule := &route.Spec.Rules[i]
-		if slices.ContainsFunc(rule.Filters, func(filter gatewayapi_v1.HTTPRouteFilter) bool {
-			return filter.Type == gatewayapi_v1.HTTPRouteFilterRequestRedirect ||
-				(filter.URLRewrite != nil && filter.URLRewrite.Path != nil &&
-					filter.URLRewrite.Path.Type == gatewayapi_v1.PrefixMatchHTTPPathModifier)
-		}) {
-			continue
-		}
-		for j := range route.Spec.Rules[i].Matches {
-			if route.Spec.Rules[i].Matches[j].Path != nil {
-				route.Spec.Rules[i].Matches[j].Path.Type = &regexType
-			}
-		}
-	}
+	useRegexPathMatches(routeCtx.HTTPRoute, ingress)
 
 	annotationCtx.RegisterIssue(resources.NewIssue(resources.IssueNGINXUseRegexLimitedSupport, nil))
 	annotationCtx.SetStatus(resources.MigrationStatusWarning)
 
 	return nil
+}
+
+func useRegexPathMatches(route *gatewayapi_v1.HTTPRoute, ingress *resources.IngressContext) {
+	regexType := gatewayapi_v1.PathMatchRegularExpression
+	appRoot := ""
+	if ingress != nil && ingress.Annotations[AnnotationAppRoot] != nil {
+		appRoot = ingress.Annotations[AnnotationAppRoot].Value
+	}
+
+	for i := range route.Spec.Rules {
+		rule := &route.Spec.Rules[i]
+		if isAppRootRedirectRule(rule, appRoot) || slices.ContainsFunc(rule.Filters, func(filter gatewayapi_v1.HTTPRouteFilter) bool {
+			return filter.URLRewrite != nil && filter.URLRewrite.Path != nil &&
+				filter.URLRewrite.Path.Type == gatewayapi_v1.PrefixMatchHTTPPathModifier
+		}) {
+			continue
+		}
+		for j := range rule.Matches {
+			if rule.Matches[j].Path != nil {
+				rule.Matches[j].Path.Type = &regexType
+			}
+		}
+	}
 }
 
 func (p Provider) handleAppRoot(
@@ -238,7 +250,7 @@ func (p Provider) handleAppRoot(
 						Type:            gatewayapi_v1.FullPathHTTPPathModifier,
 						ReplaceFullPath: &annotationCtx.Value,
 					},
-					StatusCode: ptr.To(302),
+					StatusCode: ptr.To(http.StatusFound),
 				},
 			},
 		},
@@ -258,26 +270,23 @@ func InsertOrModifyHTTPRouteFilter(
 	filterType gatewayapi_v1.HTTPRouteFilterType,
 	modifyFn func(gatewayapi_v1.HTTPRouteFilter) gatewayapi_v1.HTTPRouteFilter,
 ) {
-	route := routeCtx.HTTPRoute
-	rules := route.Spec.Rules
+	for i := range routeCtx.Spec.Rules {
+		insertOrModifyHTTPRouteRuleFilter(&routeCtx.Spec.Rules[i], filterType, modifyFn)
+	}
+}
 
-	for ruleIdx, rule := range rules {
-		found := false
-
-		for j := range rule.Filters {
-			if rule.Filters[j].Type == filterType {
-				rules[ruleIdx].Filters[j] = modifyFn(rule.Filters[j])
-				found = true
-
-				break
-			}
-		}
-
-		if !found {
-			newFilter := gatewayapi_v1.HTTPRouteFilter{Type: filterType}
-			rules[ruleIdx].Filters = append(rules[ruleIdx].Filters, modifyFn(newFilter))
+func insertOrModifyHTTPRouteRuleFilter(
+	rule *gatewayapi_v1.HTTPRouteRule,
+	filterType gatewayapi_v1.HTTPRouteFilterType,
+	modifyFn func(gatewayapi_v1.HTTPRouteFilter) gatewayapi_v1.HTTPRouteFilter,
+) {
+	for i := range rule.Filters {
+		if rule.Filters[i].Type == filterType {
+			rule.Filters[i] = modifyFn(rule.Filters[i])
+			return
 		}
 	}
+	rule.Filters = append(rule.Filters, modifyFn(gatewayapi_v1.HTTPRouteFilter{Type: filterType}))
 }
 
 func (p Provider) handleXForwardedPrefix(

@@ -16,9 +16,14 @@ func (p Provider) handleBackendProtocol(
 	output resources.AGCResourceGraph,
 	_ *conversion.GatewayContext,
 	routeCtx *conversion.HTTPRouteContext,
-	_ *resources.IngressContext,
+	ingress *resources.IngressContext,
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
+	// A Service-scoped BackendTLSPolicy would change other routes to this Service, which NGINX never proxies to here.
+	if ignoreAnnotationForURLRedirect(ingress, annotationCtx) {
+		return nil
+	}
+
 	protocol := strings.ToLower(annotationCtx.Value)
 
 	switch protocol {

@@ -150,6 +150,16 @@ func (c converter) handleIngressAnnotations(graph *resources.AGCResourceGraph, g
 	// Handlers may add rules (for example app-root redirects), so the timeout is applied after all of them.
 	routeCtx.ApplyRequestTimeout()
 
+	// Backend handlers need the original references, but redirect rules must not forward traffic.
+	for i := range routeCtx.Spec.Rules {
+		rule := &routeCtx.Spec.Rules[i]
+		if slices.ContainsFunc(rule.Filters, func(filter gatewayapi_v1.HTTPRouteFilter) bool {
+			return filter.Type == gatewayapi_v1.HTTPRouteFilterRequestRedirect
+		}) {
+			rule.BackendRefs = nil
+		}
+	}
+
 	return errs
 }
 

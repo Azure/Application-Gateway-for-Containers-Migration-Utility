@@ -151,9 +151,13 @@ func (p Provider) handleUpstreamVhost(
 	_ resources.AGCResourceGraph,
 	_ *conversion.GatewayContext,
 	routeCtx *conversion.HTTPRouteContext,
-	_ *resources.IngressContext,
+	ingress *resources.IngressContext,
 	annotationCtx *resources.IngressAnnotationContext,
 ) error {
+	if ignoreAnnotationForURLRedirect(ingress, annotationCtx) {
+		return nil
+	}
+
 	hostname := strings.TrimSpace(annotationCtx.Value)
 	if hostname == "" {
 		annotationCtx.SetStatus(resources.MigrationStatusIgnored)

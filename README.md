@@ -124,6 +124,20 @@ For both AGIC and NGINX, named Ingress backend ports resolve to the referenced S
 - **File mode:** Ensure you include the referenced Service manifests so port names can be resolved.
 - Missing Services, unknown port names, and Service lookup failures are reported as Ingress issues; affected paths are not migrated.
 
+### Redirects
+
+AGC redirects support **301, 302, 303, 307 and 308**. NGINX redirect URL/code pairs migrate together, independent of annotation order. A temporal redirect takes precedence over a permanent redirect. Code-only annotations do not create redirects. Codes outside NGINX's accepted range (temporal: 300-307, permanent: 300-308) migrate as the NGINX default (302 temporal, 301 permanent) with a warning; for example, `temporal-redirect-code: "308"` produces a 302 redirect. Codes 300, 304, 305 and 306 and non-integer codes are reported unsupported.
+
+Redirect-only rules contain no backend references. Temporal redirect URLs must use `http` or `https`; permanent redirect URLs can also be relative paths. URLs with variables, user information, explicit query strings or fragments, IP address hosts, and invalid ports are reported unsupported rather than silently changing the destination.
+
+URL redirects take precedence over `rewrite-target`, `upstream-vhost`, and `backend-protocol`; these settings produce a dedicated warning and no URLRewrite filter or BackendTLSPolicy. Because `rewrite-target` makes NGINX match paths as regular expressions, the redirect rules use RegularExpression path matches. An `app-root` redirect remains a separate exact `/` rule, while the URL redirect applies to the other rules.
+
+`from-to-www-redirect` generates a separate HTTPRoute for the alias host (`www.example.com` for `example.com`, and the reverse) that redirects to the Ingress host with **308**, preserving scheme, path and query. The alias route uses the same listener type as the Ingress host; with TLS, an HTTPS listener for the alias reuses the host's certificate, which must also cover the alias. No alias route is generated when an Ingress already defines the alias host or the host is a wildcard.
+
+Gateway API preserves incoming query strings, unlike static NGINX redirect URLs that can discard them. Migrated URL redirects include a warning to verify query behavior.
+
+HTTPS redirects explicitly use **301 for AGIC** and **308 for NGINX**. Custom NGINX controller ConfigMap redirect codes are not collected.
+
 ### Private frontends
 
 `--frontend auto` selects `azure-alb-internal` for private ingress and `azure-alb-external` for public ingress. Use `--frontend public` or `--frontend private` to override inference.
@@ -210,11 +224,11 @@ The following NGINX Ingress Controller annotations are supported for migration:
 | `nginx.ingress.kubernetes.io/force-ssl-redirect` | Force HTTPS redirect | HTTPRoute (redirect) |
 | `nginx.ingress.kubernetes.io/backend-protocol` | Backend protocol (HTTP/HTTPS/GRPC/GRPCS) | HTTPRoute or GRPCRoute; BackendTLSPolicy for HTTPS/GRPCS |
 | `nginx.ingress.kubernetes.io/upstream-vhost` | Custom Host header to backend | HTTPRoute URLRewrite |
-| `nginx.ingress.kubernetes.io/permanent-redirect` | 301 redirect to URL | HTTPRoute RequestRedirect |
-| `nginx.ingress.kubernetes.io/permanent-redirect-code` | Custom permanent redirect code | HTTPRoute RequestRedirect |
-| `nginx.ingress.kubernetes.io/temporal-redirect` | 302 redirect to URL | HTTPRoute RequestRedirect |
-| `nginx.ingress.kubernetes.io/temporal-redirect-code` | Custom temporal redirect code | HTTPRoute RequestRedirect |
-| `nginx.ingress.kubernetes.io/from-to-www-redirect` | Redirect to www subdomain | HTTPRoute RequestRedirect |
+| `nginx.ingress.kubernetes.io/permanent-redirect` | Redirect to URL (default 301) | HTTPRoute RequestRedirect |
+| `nginx.ingress.kubernetes.io/permanent-redirect-code` | 301, 302, 303, 307 or 308 | HTTPRoute RequestRedirect |
+| `nginx.ingress.kubernetes.io/temporal-redirect` | Redirect to URL (default 302) | HTTPRoute RequestRedirect |
+| `nginx.ingress.kubernetes.io/temporal-redirect-code` | 301, 302, 303 or 307 | HTTPRoute RequestRedirect |
+| `nginx.ingress.kubernetes.io/from-to-www-redirect` | Redirect between the host and its www alias | Separate HTTPRoute with RequestRedirect |
 | `nginx.ingress.kubernetes.io/enable-modsecurity` | Enable WAF | WAFPolicy |
 | `nginx.ingress.kubernetes.io/enable-owasp-core-rules` | Enable OWASP rules | WAFPolicy |
 | `nginx.ingress.kubernetes.io/modsecurity-transaction-id` | Request tracking ID | Informational (AGC uses trackingId) |
